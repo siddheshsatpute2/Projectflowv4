@@ -97,6 +97,19 @@ public class DashboardController(ProjectFlowDbContext db, ITenantContext tenant)
         var delayed = await db.Projects.IgnoreQueryFilters().AsNoTracking()
             .CountAsync(p => p.ExpectedCompletionDate < DateTime.UtcNow && p.Status != "Completed" && p.Status != "Cancelled");
 
+        var activeUsers = await db.Users.AsNoTracking().CountAsync(u => !u.IsDeleted && u.IsActive);
+        var inactiveUsers = users - activeUsers;
+
+        var adminRoleIds = await db.Roles.Where(r => r.Name == "SuperAdmin" || r.Name == "CompanyAdmin")
+            .Select(r => r.Id).ToListAsync(ct);
+        var totalAdmins = await db.UserRoles.Where(ur => adminRoleIds.Contains(ur.RoleId)).Select(ur => ur.UserId).Distinct().CountAsync(ct);
+
+        var totalCustomers = await db.Customers.IgnoreQueryFilters().AsNoTracking().CountAsync(c => !c.IsDeleted);
+        var pendingApprovals = await db.ApprovalRequests.IgnoreQueryFilters().AsNoTracking().CountAsync(a => a.Status == "Pending");
+
+        var since = DateTime.UtcNow.AddHours(-24);
+        var securityAlerts = await db.LoginHistories.AsNoTracking().CountAsync(l => !l.Success && l.TimestampUtc >= since);
+
         var recentLogins = await db.LoginHistories.AsNoTracking().OrderByDescending(l => l.TimestampUtc).Take(10)
             .Select(l => new { l.Username, l.Success, l.TimestampUtc, l.IpAddress }).ToListAsync(ct);
 
@@ -116,10 +129,16 @@ public class DashboardController(ProjectFlowDbContext db, ITenantContext tenant)
                 activeCompanies = companies.Count(c => c.IsActive && !c.IsSuspended),
                 suspendedCompanies = companies.Count(c => c.IsSuspended),
                 totalUsers = users,
+                activeUsers,
+                inactiveUsers,
+                totalAdmins,
+                totalCustomers,
                 totalProjects = projects,
                 activeProjects,
                 completedProjects = completed,
-                delayedProjects = delayed
+                delayedProjects = delayed,
+                pendingApprovals,
+                securityAlerts
             },
             projectStatus = await db.Projects.IgnoreQueryFilters().AsNoTracking()
                 .GroupBy(p => p.Status).Select(g => new { label = g.Key, value = g.Count() }).ToListAsync(ct),

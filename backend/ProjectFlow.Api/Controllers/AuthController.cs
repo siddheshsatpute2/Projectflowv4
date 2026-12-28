@@ -89,10 +89,11 @@ public class AuthController(
         user.LastLoginAtUtc = DateTime.UtcNow;
         await userManager.UpdateAsync(user);
 
-        await RecordLoginAsync(user, email, true, null, ip, userAgent, ct);
+        var (session, sessionId) = await IssueSessionAsync(user, ip, userAgent, ct);
+        await RecordLoginAsync(user, email, true, null, ip, userAgent, ct, sessionId);
         await WriteAuditAsync("LOGIN", user, ct);
 
-        return Ok(await IssueSessionAsync(user, ip, userAgent, ct));
+        return Ok(session);
     }
 
     /// <summary>Second step of sign-in: verifies the authenticator code and issues the session.</summary>
@@ -119,10 +120,12 @@ public class AuthController(
 
         user.LastLoginAtUtc = DateTime.UtcNow;
         await userManager.UpdateAsync(user);
-        await RecordLoginAsync(user, user.Email ?? string.Empty, true, null, ip, userAgent, ct);
+
+        var (session, sessionId) = await IssueSessionAsync(user, ip, userAgent, ct);
+        await RecordLoginAsync(user, user.Email ?? string.Empty, true, null, ip, userAgent, ct, sessionId);
         await WriteAuditAsync("LOGIN", user, ct);
 
-        return Ok(await IssueSessionAsync(user, ip, userAgent, ct));
+        return Ok(session);
     }
 
     [HttpPost("change-password")]
@@ -270,6 +273,13 @@ public class AuthController(
             {
                 stored.RevokedAtUtc = DateTime.UtcNow;
                 stored.RevokedReason = "Logout";
+
+                var loginRow = await db.LoginHistories
+                    .Where(h => h.SessionId == stored.Id)
+                    .OrderByDescending(h => h.Id)
+                    .FirstOrDefaultAsync(ct);
+                if (loginRow is not null) loginRow.LogoutAtUtc = DateTime.UtcNow;
+
                 await db.SaveChangesAsync(ct);
             }
         }
@@ -333,19 +343,21 @@ public class AuthController(
         };
     }
 
-    private async Task<object> IssueSessionAsync(ApplicationUser user, string? ip, string? userAgent, CancellationToken ct)
+    private async Task<(object Response, Guid SessionId)> IssueSessionAsync(ApplicationUser user, string? ip, string? userAgent, CancellationToken ct)
     {
         var roles = await userManager.GetRolesAsync(user);
         var accessToken = tokenService.CreateAccessToken(user, roles);
-        var refreshToken = await IssueRefreshTokenAsync(user, ip, userAgent, ct);
+        var (refreshToken, sessionId) = await IssueRefreshTokenAsync(user, ip, userAgent, ct);
 
-        return new
+        var response = new
         {
             accessToken,
             expiresAtUtc = DateTime.UtcNow.AddMinutes(tokenService.AccessTokenMinutes),
             refreshToken,
+            sessionId,
             user = await BuildProfileAsync(user, roles, ct)
         };
+        return (response, sessionId);
     }
 
     /// <summary>Validates the short-lived MFA token (separate audience, so it can never call the API).</summary>
@@ -378,12 +390,13 @@ public class AuthController(
         }
     }
 
-    private async Task<string> IssueRefreshTokenAsync(ApplicationUser user, string? ip, string? userAgent, CancellationToken ct)
+    private async Task<(string Token, Guid SessionId)> IssueRefreshTokenAsync(ApplicationUser user, string? ip, string? userAgent, CancellationToken ct)
     {
         var token = TokenService.NewRefreshToken();
+        var sessionId = Guid.NewGuid();
         db.RefreshTokens.Add(new RefreshToken
         {
-            Id = Guid.NewGuid(),
+            Id = sessionId,
             UserId = user.Id,
             TenantId = user.TenantId,
             TokenHash = TokenService.Hash(token),
@@ -393,7 +406,7 @@ public class AuthController(
             UserAgent = userAgent
         });
         await db.SaveChangesAsync(ct);
-        return token;
+        return (token, sessionId);
     }
 
     private async Task RevokeAllAsync(Guid userId, string reason, CancellationToken ct)
@@ -409,7 +422,7 @@ public class AuthController(
         await db.SaveChangesAsync(ct);
     }
 
-    private async Task RecordLoginAsync(ApplicationUser? user, string email, bool success, string? failureReason, string? ip, string? userAgent, CancellationToken ct)
+    private async Task RecordLoginAsync(ApplicationUser? user, string email, bool success, string? failureReason, string? ip, string? userAgent, CancellationToken ct, Guid? sessionId = null)
     {
         db.LoginHistories.Add(new LoginHistory
         {
@@ -420,7 +433,8 @@ public class AuthController(
             FailureReason = failureReason,
             IpAddress = ip,
             UserAgent = userAgent,
-            TimestampUtc = DateTime.UtcNow
+            TimestampUtc = DateTime.UtcNow,
+            SessionId = sessionId
         });
         await db.SaveChangesAsync(ct);
     }

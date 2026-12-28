@@ -11,7 +11,7 @@ type SessionRow = {
 
 type LoginRow = {
   id: number; username: string; success: boolean; failureReason?: string | null;
-  ipAddress?: string | null; timestampUtc: string;
+  ipAddress?: string | null; timestampUtc: string; logoutAtUtc?: string | null; sessionId?: string | null;
 };
 
 const when = (value: string | null | undefined) => (value ? new Date(value).toLocaleString('en-IN') : '—');
@@ -60,7 +60,9 @@ export default function Sessions() {
       renderCell: (p) => <Chip size="small" label={p.row.success ? 'Success' : 'Failed'} color={p.row.success ? 'success' : 'error'} />
     },
     { field: 'failureReason', headerName: 'Reason', width: 200 },
-    { field: 'ipAddress', headerName: 'IP', width: 140 }
+    { field: 'ipAddress', headerName: 'IP', width: 140 },
+    { field: 'logoutAtUtc', headerName: 'Logout', width: 180, valueFormatter: (v) => when(v ? String(v) : null) },
+    { field: 'sessionId', headerName: 'Session', width: 240 }
   ];
 
   return (

@@ -53,4 +53,8 @@ public class LoginHistory
     public string? IpAddress { get; set; }
     public string? UserAgent { get; set; }
     public DateTime TimestampUtc { get; set; }
+
+    /// <summary>Identifies the session (the refresh-token row) this login created.</summary>
+    public Guid? SessionId { get; set; }
+    public DateTime? LogoutAtUtc { get; set; }
 }

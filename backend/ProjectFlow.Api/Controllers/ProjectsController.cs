@@ -257,7 +257,7 @@ public class ProjectsController(ProjectFlowDbContext db, ITenantContext tenant, 
         await db.SaveChangesAsync(ct);
         await RecalculateProgressAsync(project, ct);
 
-        return Ok(new { stage.Id, stage.Status, stage.ProgressPercent, project.ProgressPercent, project.Status });
+        return Ok(new { stage.Id, stageStatus = stage.Status, stageProgressPercent = stage.ProgressPercent, projectProgressPercent = project.ProgressPercent, projectStatus = project.Status });
     }
 
     private async Task RecalculateProgressAsync(Project project, CancellationToken ct)

@@ -28,6 +28,8 @@ const LABELS: Record<string, string> = {
   customers: 'Customers', lowStockItems: 'Low stock items', billedAmount: 'Billed (₹)',
   collectedAmount: 'Collected (₹)', outstandingAmount: 'Outstanding (₹)', myOpenTasks: 'My open tasks',
   myCompletedTasks: 'My completed tasks', totalSuperAdmins: 'Super admins', totalCompanies: 'Companies', activeCompanies: 'Active companies',
+  activeUsers: 'Active users', inactiveUsers: 'Inactive users', totalAdmins: 'Administrators', totalCustomers: 'Customers',
+  securityAlerts: 'Failed logins (24h)',
   suspendedCompanies: 'Suspended companies', totalUsers: 'Users'
 };
 

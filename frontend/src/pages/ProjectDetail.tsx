@@ -7,6 +7,7 @@ import {
 } from '@mui/material';
 import { api, errorMessage, type Project, type ProjectStage } from '../api';
 import { useAuth } from '../auth';
+import ProjectPlanning from '../components/ProjectPlanning';
 
 type ProjectDetailData = {
   project: Project;
@@ -150,6 +151,8 @@ export default function ProjectDetail() {
           </Stack>
         </CardContent>
       </Card>
+
+      {id && <ProjectPlanning projectId={id} />}
 
       <Grid container spacing={2}>
         <Grid size={{ xs: 12, md: 6 }}>

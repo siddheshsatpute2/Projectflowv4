@@ -201,7 +201,9 @@ BEGIN
         FailureReason nvarchar(max) NULL,
         IpAddress     nvarchar(max) NULL,
         UserAgent     nvarchar(max) NULL,
-        TimestampUtc  datetime2 NOT NULL
+        TimestampUtc  datetime2 NOT NULL,
+        SessionId     uniqueidentifier NULL,
+        LogoutAtUtc   datetime2 NULL
     );
     CREATE INDEX IX_LoginHistory_UserId_TimestampUtc ON dbo.LoginHistory (UserId, TimestampUtc);
 END
@@ -636,6 +638,32 @@ BEGIN
         UploadedAtUtc datetime2 NOT NULL
     );
     CREATE INDEX IX_Documents_TenantId_EntityType_EntityId ON dbo.Documents (TenantId, EntityType, EntityId);
+END
+GO
+
+IF OBJECT_ID('dbo.ProjectPlans', 'U') IS NULL
+BEGIN
+    CREATE TABLE dbo.ProjectPlans (
+        Id                    uniqueidentifier NOT NULL CONSTRAINT PK_ProjectPlans PRIMARY KEY,
+        TenantId              uniqueidentifier NOT NULL,
+        ProjectId             uniqueidentifier NOT NULL,
+        AssignedToUserId      uniqueidentifier NULL,
+        PlannedStartDate      datetime2 NULL,
+        TargetCompletionDate  datetime2 NOT NULL,
+        WeightagePercent      decimal(5,2) NOT NULL,
+        EstimatedHours        decimal(9,2) NOT NULL,
+        CriticalPercent       decimal(5,2) NOT NULL,
+        Status                nvarchar(max) NOT NULL,
+        Notes                 nvarchar(max) NULL,
+        LockedByUserId        uniqueidentifier NULL,
+        LockedAtUtc           datetime2 NULL,
+        CreatedBy             uniqueidentifier NOT NULL,
+        CreatedAtUtc          datetime2 NOT NULL,
+        UpdatedBy             uniqueidentifier NULL,
+        UpdatedAtUtc          datetime2 NULL,
+        RowVersion            rowversion NOT NULL
+    );
+    CREATE UNIQUE INDEX IX_ProjectPlans_ProjectId ON dbo.ProjectPlans (ProjectId);
 END
 GO
 
