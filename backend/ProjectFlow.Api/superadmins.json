@@ -5,6 +5,12 @@
       "password": "ProjectFlow@2026",
       "fullName": "Platform Super Admin",
       "active": true
+    },
+    {
+      "username": "demo@projectflow.local",
+      "password": "Demo@2026",
+      "fullName": "Demo User",
+      "active": true
     }
   ]
 }
