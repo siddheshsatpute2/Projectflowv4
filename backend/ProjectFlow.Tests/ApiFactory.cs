@@ -1,6 +1,7 @@
 using Microsoft.AspNetCore.Hosting;
 using Microsoft.AspNetCore.Mvc.Testing;
 using Microsoft.EntityFrameworkCore;
+using Microsoft.EntityFrameworkCore.Diagnostics;
 using Microsoft.Extensions.DependencyInjection;
 using Microsoft.Extensions.DependencyInjection.Extensions;
 using ProjectFlow.Infrastructure;
@@ -41,7 +42,11 @@ public sealed class ApiFactory : WebApplicationFactory<Program>
 
             foreach (var descriptor in removable) services.Remove(descriptor);
 
-            services.AddDbContext<ProjectFlowDbContext>(options => options.UseInMemoryDatabase(_databaseName));
+            // The in-memory provider has no transactions — the controllers use real transactions for
+// SQL Server, so the InMemory "transaction ignored" warning must be ignored in tests.
+            services.AddDbContext<ProjectFlowDbContext>(options =>
+                options.UseInMemoryDatabase(_databaseName)
+                       .ConfigureWarnings(w => w.Ignore(InMemoryEventId.TransactionIgnoredWarning)));
         });
     }
 }

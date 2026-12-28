@@ -152,6 +152,15 @@ app.Use(async (context, next) =>
     }
 });
 
+// Chrome's Private Network Access: a public HTTPS page (GitHub Pages) calling http://localhost
+// sends a preflight with Access-Control-Request-Private-Network: true and needs this answer.
+app.Use(async (context, next) =>
+{
+    if (context.Request.Headers.ContainsKey("Access-Control-Request-Private-Network"))
+        context.Response.Headers["Access-Control-Allow-Private-Network"] = "true";
+    await next();
+});
+
 app.UseCors("frontend");
 app.UseRateLimiter();
 
