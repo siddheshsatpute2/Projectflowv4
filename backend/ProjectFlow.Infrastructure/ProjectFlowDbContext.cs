@@ -48,6 +48,8 @@ public class ProjectFlowDbContext : IdentityDbContext<ApplicationUser, Applicati
     public DbSet<PurchaseOrderLine> PurchaseOrderLines => Set<PurchaseOrderLine>();
     public DbSet<Vendor> Vendors => Set<Vendor>();
     public DbSet<DesignDrawing> DesignDrawings => Set<DesignDrawing>();
+    public DbSet<WorkOrder> WorkOrders => Set<WorkOrder>();
+    public DbSet<WorkOrderOperation> WorkOrderOperations => Set<WorkOrderOperation>();
 
     protected override void OnModelCreating(ModelBuilder b)
     {
@@ -308,6 +310,30 @@ public class ProjectFlowDbContext : IdentityDbContext<ApplicationUser, Applicati
             e.HasKey(x => x.Id);
             e.Property(x => x.InspectionNumber).HasMaxLength(60).IsRequired();
             e.HasIndex(x => new { x.TenantId, x.InspectionNumber }).IsUnique();
+            e.HasQueryFilter(x => x.TenantId == _tenantId);
+        });
+
+        b.Entity<WorkOrder>(e =>
+        {
+            e.ToTable("WorkOrders");
+            e.HasKey(x => x.Id);
+            e.Property(x => x.Number).HasMaxLength(40).IsRequired();
+            e.Property(x => x.Product).HasMaxLength(200).IsRequired();
+            e.Property(x => x.Quantity).HasPrecision(18, 3);
+            e.Property(x => x.RowVersion).IsRowVersion();
+            e.HasIndex(x => new { x.TenantId, x.Number }).IsUnique();
+            e.HasQueryFilter(x => x.TenantId == _tenantId);
+        });
+
+        b.Entity<WorkOrderOperation>(e =>
+        {
+            e.ToTable("WorkOrderOperations");
+            e.HasKey(x => x.Id);
+            e.Property(x => x.Name).HasMaxLength(120).IsRequired();
+            e.Property(x => x.PlannedQuantity).HasPrecision(18, 3);
+            e.Property(x => x.CompletedQuantity).HasPrecision(18, 3);
+            e.Property(x => x.RejectedQuantity).HasPrecision(18, 3);
+            e.HasIndex(x => new { x.WorkOrderId, x.Sequence });
             e.HasQueryFilter(x => x.TenantId == _tenantId);
         });
 

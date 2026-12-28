@@ -2,6 +2,31 @@
 
 The complete module list agreed for the ERP. Status: ✅ built · ⚠️ partial · ❌ to build.
 
+## Status snapshot — 29 Dec 2026 (~47% overall)
+
+| # | Module | % |
+|---|---|---|
+| 1 | Secure access | 90 |
+| 2 | Super Admin & administration | 75 |
+| 3 | Employee & user management | 35 |
+| 4 | Customer management | 60 |
+| 5 | Vendor & supplier | 40 |
+| 6 | Purchase orders | 80 |
+| 7 | Project management | 80 |
+| 8 | Engineering & design | 55 |
+| 9 | Material management | 45 |
+| 10 | Production management | 40 |
+| 11 | Quality | 5 |
+| 12 | Document management | 55 |
+| 13 | Inventory & warehouse | 45 |
+| 14 | Procurement | 0 |
+| 15 | Planning & scheduling | 25 |
+| 16 | Finance & cost | 35 |
+| 17 | Reports & analytics | 25 |
+| 18 | Notifications | 50 |
+| 19 | System administration & deployment | 55 |
+
+
 ## 1. Secure access
 
 | Item | Status |
@@ -70,7 +95,7 @@ The complete module list agreed for the ERP. Status: ✅ built · ⚠️ partial
 
 ## 9. Material management — ⚠️ material master + stock movements built; project requirements, reservation, heat/batch traceability, certificates to build
 
-## 10. Production management — ⚠️ stages, per-project stage tracking, weighted progress built; work orders, operation tracking, machines, rejections, downtime to build
+## 10. Production management — ⚠️ stages + per-project stage tracking + weighted progress; work orders (start/pause/resume/complete) and operations (machine, planned/completed/rejected qty, downtime, status) built; daily reports, machine registry to build
 
 ## 11. Quality management — ❌ (table `QualityInspections` only: incoming, in-process, final, NCR, CAPA, certificates)
 

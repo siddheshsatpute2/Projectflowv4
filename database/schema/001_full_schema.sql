@@ -384,6 +384,56 @@ BEGIN
 END
 GO
 
+IF OBJECT_ID('dbo.WorkOrders', 'U') IS NULL
+BEGIN
+    CREATE TABLE dbo.WorkOrders (
+        Id                    uniqueidentifier NOT NULL CONSTRAINT PK_WorkOrders PRIMARY KEY,
+        TenantId              uniqueidentifier NOT NULL,
+        ProjectId             uniqueidentifier NOT NULL,
+        Number                nvarchar(40) NOT NULL,
+        Product               nvarchar(200) NOT NULL,
+        Quantity              decimal(18,3) NOT NULL,
+        DepartmentId          uniqueidentifier NULL,
+        SupervisorId          uniqueidentifier NULL,
+        PlannedStartDate      datetime2 NULL,
+        PlannedCompletionDate datetime2 NULL,
+        ActualStartDate       datetime2 NULL,
+        ActualCompletionDate  datetime2 NULL,
+        Status                nvarchar(max) NOT NULL,
+        Remarks               nvarchar(max) NULL,
+        CreatedBy             uniqueidentifier NOT NULL,
+        CreatedAtUtc          datetime2 NOT NULL,
+        UpdatedBy             uniqueidentifier NULL,
+        UpdatedAtUtc          datetime2 NULL,
+        RowVersion            rowversion NOT NULL
+    );
+    CREATE UNIQUE INDEX IX_WorkOrders_TenantId_Number ON dbo.WorkOrders (TenantId, Number);
+END
+GO
+
+IF OBJECT_ID('dbo.WorkOrderOperations', 'U') IS NULL
+BEGIN
+    CREATE TABLE dbo.WorkOrderOperations (
+        Id                uniqueidentifier NOT NULL CONSTRAINT PK_WorkOrderOperations PRIMARY KEY,
+        TenantId          uniqueidentifier NOT NULL,
+        WorkOrderId       uniqueidentifier NOT NULL,
+        Sequence          int NOT NULL,
+        Name              nvarchar(120) NOT NULL,
+        MachineCode       nvarchar(max) NULL,
+        OperatorId        uniqueidentifier NULL,
+        PlannedQuantity   decimal(18,3) NOT NULL,
+        CompletedQuantity decimal(18,3) NOT NULL,
+        RejectedQuantity  decimal(18,3) NOT NULL,
+        StartTime         datetime2 NULL,
+        EndTime           datetime2 NULL,
+        DowntimeMinutes   int NOT NULL,
+        Status            nvarchar(max) NOT NULL,
+        Remarks           nvarchar(max) NULL
+    );
+    CREATE INDEX IX_WorkOrderOperations_WorkOrderId_Sequence ON dbo.WorkOrderOperations (WorkOrderId, Sequence);
+END
+GO
+
 IF OBJECT_ID('dbo.DesignDrawings', 'U') IS NULL
 BEGIN
     CREATE TABLE dbo.DesignDrawings (
