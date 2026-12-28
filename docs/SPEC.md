@@ -66,7 +66,7 @@ The complete module list agreed for the ERP. Status: ✅ built · ⚠️ partial
 | Create, assign employees, assign managers, link POs, milestones, progress, documents, remarks, revisions, history, reports | ⚠️ most; milestones/revisions to build |
 | **Planning**: plan assigned to, target completion, weightage, time required, critical %, then locked | ✅ `/api/projects/{id}/plan` + Planning section on the project page (Draft → Locked, unlock needs Projects.Approve) |
 
-## 8. Engineering & design — ❌ to build (design numbers, drawing revisions, approval workflow, drawing files)
+## 8. Engineering & design — ⚠️ drawings with revision control and approval workflow (Draft → Submitted → UnderReview → Approved / Rejected, new revision) built; drawing file upload / comparison / confidential access to build
 
 ## 9. Material management — ⚠️ material master + stock movements built; project requirements, reservation, heat/batch traceability, certificates to build
 

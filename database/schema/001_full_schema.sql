@@ -384,6 +384,41 @@ BEGIN
 END
 GO
 
+IF OBJECT_ID('dbo.DesignDrawings', 'U') IS NULL
+BEGIN
+    CREATE TABLE dbo.DesignDrawings (
+        Id                 uniqueidentifier NOT NULL CONSTRAINT PK_DesignDrawings PRIMARY KEY,
+        TenantId           uniqueidentifier NOT NULL,
+        ProjectId          uniqueidentifier NOT NULL,
+        DesignNumber       nvarchar(max) NOT NULL,
+        DrawingNumber      nvarchar(80) NOT NULL,
+        Title              nvarchar(200) NOT NULL,
+        Revision           int NOT NULL,
+        AssignedEngineerId uniqueidentifier NULL,
+        DesignStartDate    datetime2 NULL,
+        SubmissionDate     datetime2 NULL,
+        ReleaseDate        datetime2 NULL,
+        Status             nvarchar(max) NOT NULL,
+        Remarks            nvarchar(max) NULL,
+        SubmittedBy        uniqueidentifier NULL,
+        SubmittedAtUtc     datetime2 NULL,
+        ReviewedBy         uniqueidentifier NULL,
+        ReviewedAtUtc      datetime2 NULL,
+        ApprovedBy         uniqueidentifier NULL,
+        ApprovedAtUtc      datetime2 NULL,
+        RejectionReason    nvarchar(max) NULL,
+        ApprovalComments   nvarchar(max) NULL,
+        CreatedBy          uniqueidentifier NOT NULL,
+        CreatedAtUtc       datetime2 NOT NULL,
+        UpdatedBy          uniqueidentifier NULL,
+        UpdatedAtUtc       datetime2 NULL,
+        RowVersion         rowversion NOT NULL
+    );
+    CREATE UNIQUE INDEX IX_DesignDrawings_ProjectId_DrawingNumber_Revision
+        ON dbo.DesignDrawings (ProjectId, DrawingNumber, Revision);
+END
+GO
+
 IF OBJECT_ID('dbo.Vendors', 'U') IS NULL
 BEGIN
     CREATE TABLE dbo.Vendors (

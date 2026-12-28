@@ -8,6 +8,7 @@ import {
 import { api, errorMessage, type Project, type ProjectStage } from '../api';
 import { useAuth } from '../auth';
 import ProjectPlanning from '../components/ProjectPlanning';
+import ProjectDrawings from '../components/ProjectDrawings';
 
 type ProjectDetailData = {
   project: Project;
@@ -153,6 +154,8 @@ export default function ProjectDetail() {
       </Card>
 
       {id && <ProjectPlanning projectId={id} />}
+
+      {id && <ProjectDrawings projectId={id} />}
 
       <Grid container spacing={2}>
         <Grid size={{ xs: 12, md: 6 }}>

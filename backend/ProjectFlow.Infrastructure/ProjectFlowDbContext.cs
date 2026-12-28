@@ -47,6 +47,7 @@ public class ProjectFlowDbContext : IdentityDbContext<ApplicationUser, Applicati
     public DbSet<ProjectPlan> ProjectPlans => Set<ProjectPlan>();
     public DbSet<PurchaseOrderLine> PurchaseOrderLines => Set<PurchaseOrderLine>();
     public DbSet<Vendor> Vendors => Set<Vendor>();
+    public DbSet<DesignDrawing> DesignDrawings => Set<DesignDrawing>();
 
     protected override void OnModelCreating(ModelBuilder b)
     {
@@ -307,6 +308,17 @@ public class ProjectFlowDbContext : IdentityDbContext<ApplicationUser, Applicati
             e.HasKey(x => x.Id);
             e.Property(x => x.InspectionNumber).HasMaxLength(60).IsRequired();
             e.HasIndex(x => new { x.TenantId, x.InspectionNumber }).IsUnique();
+            e.HasQueryFilter(x => x.TenantId == _tenantId);
+        });
+
+        b.Entity<DesignDrawing>(e =>
+        {
+            e.ToTable("DesignDrawings");
+            e.HasKey(x => x.Id);
+            e.Property(x => x.DrawingNumber).HasMaxLength(80).IsRequired();
+            e.Property(x => x.Title).HasMaxLength(200).IsRequired();
+            e.Property(x => x.RowVersion).IsRowVersion();
+            e.HasIndex(x => new { x.ProjectId, x.DrawingNumber, x.Revision }).IsUnique();
             e.HasQueryFilter(x => x.TenantId == _tenantId);
         });
 
