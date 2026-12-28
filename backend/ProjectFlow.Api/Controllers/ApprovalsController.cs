@@ -61,7 +61,7 @@ public class ApprovalsController(ProjectFlowDbContext db, ITenantContext tenant,
 
     [HttpPost]
     [HasPermission("Approvals.View")]
-    public async Task<IActionResult> Request(ApprovalInput input, CancellationToken ct)
+    public async Task<IActionResult> Create(ApprovalInput input, CancellationToken ct)
     {
         if (tenant.TenantId is null || tenant.UserId is null) return Unauthorized();
         if (string.IsNullOrWhiteSpace(input.Title)) return BadRequest(new { message = "Title is required." });
