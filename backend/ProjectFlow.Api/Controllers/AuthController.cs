@@ -29,6 +29,7 @@ public class AuthController(
     public record LogoutInput(string? RefreshToken);
     public record MfaVerifyInput(string? MfaToken, string? Code);
     public record MfaCodeInput(string? Code);
+    public record ChangePasswordInput(string? CurrentPassword, string? NewPassword);
 
     [HttpPost("login")]
     [AllowAnonymous]
@@ -39,7 +40,8 @@ public class AuthController(
         var ip = HttpContext.Connection.RemoteIpAddress?.ToString();
         var userAgent = Request.Headers.UserAgent.ToString();
 
-        var user = await userManager.FindByEmailAsync(email);
+        // The sign-in box accepts either the username or the email address.
+        var user = await userManager.FindByNameAsync(email) ?? await userManager.FindByEmailAsync(email);
         if (user is null)
         {
             await RecordLoginAsync(null, email, false, "Unknown user", ip, userAgent, ct);
@@ -121,6 +123,22 @@ public class AuthController(
         await WriteAuditAsync("LOGIN", user, ct);
 
         return Ok(await IssueSessionAsync(user, ip, userAgent, ct));
+    }
+
+    [HttpPost("change-password")]
+    [Authorize]
+    public async Task<IActionResult> ChangePassword(ChangePasswordInput input, CancellationToken ct)
+    {
+        if (tenant.UserId is null) return Unauthorized();
+        var user = await userManager.FindByIdAsync(tenant.UserId.Value.ToString());
+        if (user is null) return Unauthorized();
+
+        var result = await userManager.ChangePasswordAsync(user, input.CurrentPassword ?? string.Empty, input.NewPassword ?? string.Empty);
+        if (!result.Succeeded)
+            return BadRequest(new { message = string.Join(" ", result.Errors.Select(e => e.Description)) });
+
+        await WriteAuditAsync("PASSWORD_CHANGED", user, ct);
+        return Ok(new { changed = true });
     }
 
     /// <summary>Starts authenticator enrolment for the signed-in user (returns a secret and otpauth URI).</summary>

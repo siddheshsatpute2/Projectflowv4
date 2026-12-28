@@ -1,8 +1,8 @@
-import { useState } from 'react';
+import { Fragment, useState } from 'react';
 import { Link, NavLink, Navigate, Route, Routes, useLocation } from 'react-router-dom';
 import {
   Alert, AppBar, Avatar, Box, Button, Chip, Divider, Drawer, IconButton, List, ListItemButton, ListItemIcon,
-  ListItemText, Menu, MenuItem, Stack, Toolbar, Typography, useMediaQuery, useTheme, Badge, CircularProgress
+  ListItemText, ListSubheader, Menu, MenuItem, Stack, Toolbar, Typography, useMediaQuery, useTheme, Badge, CircularProgress
 } from '@mui/material';
 import Dashboard from './pages/Dashboard';
 import Customers from './pages/Customers';
@@ -19,36 +19,44 @@ import Users from './pages/Users';
 import Branches from './pages/Branches';
 import Roles from './pages/Roles';
 import Companies from './pages/Companies';
+import SuperAdmins from './pages/SuperAdmins';
+import Sessions from './pages/Sessions';
+import Profile from './pages/Profile';
 import Security from './pages/Security';
 import Login from './pages/Login';
 import { useAuth } from './auth';
 import { useQuery } from '@tanstack/react-query';
 import { api } from './api';
 
-type NavItem = { to: string; label: string; permission: string; icon: string };
+type NavItem = { to: string; label: string; permission: string; icon: string; group: string; superAdminOnly?: boolean };
 
 const NAV: NavItem[] = [
-  { to: '/', label: 'Dashboard', permission: '', icon: '▦' },
-  { to: '/customers', label: 'Customers', permission: 'Customers.View', icon: '☰' },
-  { to: '/purchase-orders', label: 'Purchase Orders', permission: 'PurchaseOrders.View', icon: '▤' },
-  { to: '/projects', label: 'Projects', permission: 'Projects.View', icon: '◧' },
-  { to: '/inventory', label: 'Inventory', permission: 'Inventory.View', icon: '▣' },
-  { to: '/invoices', label: 'Invoices', permission: 'Invoices.View', icon: '₹' },
-  { to: '/dispatches', label: 'Dispatches', permission: 'Dispatches.View', icon: '➤' },
-  { to: '/approvals', label: 'Approvals', permission: 'Approvals.View', icon: '✓' },
-  { to: '/notifications', label: 'Notifications', permission: '', icon: '!' },
-  { to: '/security', label: 'Security', permission: '', icon: '⚿' },
-  { to: '/audit-logs', label: 'Audit Logs', permission: 'Audit.View', icon: '◎' },
-  { to: '/admin/users', label: 'Users', permission: 'Users.View', icon: '☺' },
-  { to: '/admin/branches', label: 'Branches', permission: 'Branches.View', icon: '⌂' },
-  { to: '/admin/roles', label: 'Roles', permission: 'Roles.View', icon: '⚙' },
-  { to: '/companies', label: 'Companies', permission: 'Companies.View', icon: '▥' }
+  { to: '/', label: 'Dashboard', permission: '', icon: '▦', group: 'Overview' },
+
+  { to: '/customers', label: 'Customers', permission: 'Customers.View', icon: '☰', group: 'Operations' },
+  { to: '/purchase-orders', label: 'Purchase Orders', permission: 'PurchaseOrders.View', icon: '▤', group: 'Operations' },
+  { to: '/projects', label: 'Projects', permission: 'Projects.View', icon: '◧', group: 'Operations' },
+  { to: '/inventory', label: 'Inventory', permission: 'Inventory.View', icon: '▣', group: 'Operations' },
+  { to: '/invoices', label: 'Invoices', permission: 'Invoices.View', icon: '₹', group: 'Operations' },
+  { to: '/dispatches', label: 'Dispatches', permission: 'Dispatches.View', icon: '➤', group: 'Operations' },
+  { to: '/approvals', label: 'Approvals', permission: 'Approvals.View', icon: '✓', group: 'Operations' },
+  { to: '/notifications', label: 'Notifications', permission: '', icon: '!', group: 'Operations' },
+
+  { to: '/profile', label: 'My Profile', permission: '', icon: '☺', group: 'System Administration' },
+  { to: '/super-admins', label: 'Admin Management', permission: '', icon: '★', group: 'System Administration', superAdminOnly: true },
+  { to: '/companies', label: 'Company Management', permission: 'Companies.View', icon: '▥', group: 'System Administration' },
+  { to: '/admin/roles', label: 'Roles & Permissions', permission: 'Roles.View', icon: '⚙', group: 'System Administration' },
+  { to: '/admin/branches', label: 'Departments & Branches', permission: 'Branches.View', icon: '⌂', group: 'System Administration' },
+  { to: '/admin/users', label: 'Employees', permission: 'Users.View', icon: '☻', group: 'System Administration' },
+  { to: '/sessions', label: 'Login & Sessions', permission: '', icon: '⏱', group: 'System Administration', superAdminOnly: true },
+  { to: '/audit-logs', label: 'Audit Logs', permission: 'Audit.View', icon: '◎', group: 'System Administration' },
+  { to: '/security', label: 'Security', permission: '', icon: '⚿', group: 'System Administration' }
 ];
 
 const DRAWER_WIDTH = 232;
 
 export default function App() {
-  const { profile, loading, logout, can } = useAuth();
+  const { profile, loading, logout, can, hasRole } = useAuth();
   const theme = useTheme();
   const isMobile = useMediaQuery(theme.breakpoints.down('md'));
   const [mobileOpen, setMobileOpen] = useState(false);
@@ -75,7 +83,7 @@ export default function App() {
     );
   }
 
-  const visibleNav = NAV.filter((item) => !item.permission || can(item.permission));
+  const visibleNav = NAV.filter((item) => (!item.permission || can(item.permission)) && (!item.superAdminOnly || hasRole('SuperAdmin')));
 
   const drawer = (
     <Box sx={{ width: DRAWER_WIDTH }} role="navigation">
@@ -85,18 +93,24 @@ export default function App() {
       </Box>
       <Divider />
       <List dense>
-        {visibleNav.map((item) => (
-          <ListItemButton
-            key={item.to}
-            component={NavLink}
-            to={item.to}
-            end={item.to === '/'}
-            onClick={() => setMobileOpen(false)}
-            sx={{ '&.active': { backgroundColor: 'action.selected', fontWeight: 700 } }}
-          >
-            <ListItemIcon sx={{ minWidth: 32, fontSize: 16 }}>{item.icon}</ListItemIcon>
-            <ListItemText primary={item.label} />
-          </ListItemButton>
+        {visibleNav.map((item, index) => (
+          <Fragment key={item.to}>
+            {(index === 0 || visibleNav[index - 1].group !== item.group) && (
+              <ListSubheader sx={{ lineHeight: '28px', fontSize: 11, textTransform: 'uppercase', letterSpacing: 0.6 }}>
+                {item.group}
+              </ListSubheader>
+            )}
+            <ListItemButton
+              component={NavLink}
+              to={item.to}
+              end={item.to === '/'}
+              onClick={() => setMobileOpen(false)}
+              sx={{ '&.active': { backgroundColor: 'action.selected', fontWeight: 700 } }}
+            >
+              <ListItemIcon sx={{ minWidth: 32, fontSize: 16 }}>{item.icon}</ListItemIcon>
+              <ListItemText primary={item.label} />
+            </ListItemButton>
+          </Fragment>
         ))}
       </List>
     </Box>
@@ -173,6 +187,9 @@ export default function App() {
             <Route path="/approvals" element={<Approvals />} />
             <Route path="/notifications" element={<Notifications />} />
             <Route path="/security" element={<Security />} />
+            <Route path="/profile" element={<Profile />} />
+            <Route path="/super-admins" element={<SuperAdmins />} />
+            <Route path="/sessions" element={<Sessions />} />
             <Route path="/audit-logs" element={<AuditLogs />} />
             <Route path="/admin/users" element={<Users />} />
             <Route path="/admin/branches" element={<Branches />} />

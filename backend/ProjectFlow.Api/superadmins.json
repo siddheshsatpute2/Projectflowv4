@@ -1,0 +1,10 @@
+{
+  "superAdmins": [
+    {
+      "username": "superadmin@projectflow.local",
+      "password": "ProjectFlow@2026",
+      "fullName": "Platform Super Admin",
+      "active": true
+    }
+  ]
+}

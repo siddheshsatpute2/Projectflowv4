@@ -22,6 +22,8 @@ builder.Services.AddScoped<ITenantContext, HttpTenantContext>();
 builder.Services.AddScoped<IAuditWriter, AuditWriter>();
 builder.Services.AddScoped<IPermissionService, PermissionService>();
 builder.Services.AddScoped<TokenService>();
+builder.Services.AddHttpClient("superadmins");
+builder.Services.AddSingleton<SuperAdminDirectory>();
 
 builder.Services.AddDbContext<ProjectFlowDbContext>(options =>
     options.UseSqlServer(builder.Configuration.GetConnectionString("DefaultConnection")));
@@ -190,6 +192,9 @@ using (var scope = app.Services.CreateScope())
     {
         await DbSeeder.SeedAsync(scope.ServiceProvider);
     }
+
+    // superadmins.json (local file or SuperAdmins:Url) is the source of truth for Super Admin logins.
+    await SuperAdminSync.SyncAsync(scope.ServiceProvider);
 }
 
 app.Run();

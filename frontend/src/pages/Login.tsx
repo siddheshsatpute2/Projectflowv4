@@ -40,7 +40,11 @@ export default function Login() {
   const [mfaToken, setMfaToken] = useState('');
   const [code, setCode] = useState('');
 
-  const emailValid = /^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email.trim());
+  const identifier = email.trim();
+  // Accepts an email address or a plain username (e.g. superadmin).
+  const emailValid = identifier.includes('@')
+    ? /^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(identifier)
+    : identifier.length >= 3;
   const passwordValid = password.length > 0;
   const canSubmit = emailValid && passwordValid && !busy;
 
@@ -140,7 +144,7 @@ export default function Login() {
 
           <Typography variant="h4" fontWeight={800}>Sign in</Typography>
           <Typography color="text.secondary" sx={{ mb: 3 }}>
-            Use the work email your company administrator created for you.
+            Use the email or username your administrator created for you.
           </Typography>
 
           {sessionExpired && (
@@ -188,8 +192,8 @@ export default function Login() {
           <form onSubmit={onSubmit} noValidate>
             <Stack spacing={2}>
               <TextField
-                label="Work email"
-                type="email"
+                label="Email or username"
+                type="text"
                 value={email}
                 onChange={(event) => setEmail(event.target.value)}
                 onBlur={() => setTouched(true)}
@@ -197,7 +201,7 @@ export default function Login() {
                 autoFocus
                 fullWidth
                 error={touched && !emailValid}
-                helperText={touched && !emailValid ? 'Enter a valid email address.' : ' '}
+                helperText={touched && !emailValid ? 'Enter your email address or username.' : ' '}
               />
 
               <TextField

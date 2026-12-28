@@ -101,7 +101,19 @@ npm install
 npm run dev         # http://localhost:5173
 ```
 
-Sign in with the bootstrap Super Admin, create a company (this also creates its departments, its 15-stage workflow and its Company Admin), then sign in as that Company Admin.
+### Super Admin login
+
+Super Admin accounts are defined in `backend/ProjectFlow.Api/superadmins.json`:
+
+| Username | Password |
+|---|---|
+| `superadmin` | `ProjectFlow@2026` |
+
+Edit that file on GitHub (add more entries, change a password, set `active`), restart the API — the accounts are created or updated. The sign-in box accepts the username or the email. The Admin Management page (`/super-admins`) shows the total count and the list. See `docs/PHASE1_SYSTEM_ADMIN.md`.
+
+> The file is in the repository, so anyone who can read the repository can read those passwords. Keep the repo private, change the password before go-live and turn on MFA.
+
+Sign in with a Super Admin account, create a company (this also creates its departments, its 15-stage workflow and its Company Admin), then sign in as that Company Admin.
 
 ---
 
@@ -184,4 +196,4 @@ The integration tests boot the real API with `WebApplicationFactory`, swapping o
 
 Do not expose SQL Server to the internet. Keep the connection string and signing key in a secret store.
 
-See `docs/` for architecture, database, security, deployment, the production checklist and the client requirements checklist.
+See `docs/` for architecture, database, security, deployment, the production checklist, the client requirements checklist and `PHASE1_SYSTEM_ADMIN.md`.

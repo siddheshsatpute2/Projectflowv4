@@ -85,6 +85,9 @@ public class DashboardController(ProjectFlowDbContext db, ITenantContext tenant)
 
     private async Task<object> PlatformAsync(CancellationToken ct)
     {
+        var superAdminRoleId = await db.Roles.Where(r => r.Name == "SuperAdmin").Select(r => r.Id).FirstOrDefaultAsync(ct);
+        var superAdminCount = await db.UserRoles.CountAsync(ur => ur.RoleId == superAdminRoleId);
+
         var companies = await db.Companies.AsNoTracking().ToListAsync(ct);
         var users = await db.Users.AsNoTracking().CountAsync(u => !u.IsDeleted);
         var projects = await db.Projects.IgnoreQueryFilters().AsNoTracking().CountAsync(p => !p.IsDeleted);
@@ -108,6 +111,7 @@ public class DashboardController(ProjectFlowDbContext db, ITenantContext tenant)
             scope = "SuperAdmin",
             kpis = new
             {
+                totalSuperAdmins = superAdminCount,
                 totalCompanies = companies.Count,
                 activeCompanies = companies.Count(c => c.IsActive && !c.IsSuspended),
                 suspendedCompanies = companies.Count(c => c.IsSuspended),
