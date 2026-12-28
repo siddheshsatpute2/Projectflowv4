@@ -1,0 +1,78 @@
+import { createContext, useCallback, useContext, useEffect, useMemo, useState, type ReactNode } from 'react';
+import { api, clearTokens, getRefreshToken, setTokens, SESSION_EXPIRED_EVENT, type Profile } from './api';
+
+type AuthState = {
+  profile: Profile | null;
+  loading: boolean;
+  /** True when the session was ended by an expired/revoked token rather than by the user. */
+  sessionExpired: boolean;
+  login: (email: string, password: string, remember?: boolean) => Promise<void>;
+  logout: () => Promise<void>;
+  can: (permission: string) => boolean;
+  hasRole: (role: string) => boolean;
+};
+
+const AuthContext = createContext<AuthState | null>(null);
+
+export function AuthProvider({ children }: { children: ReactNode }) {
+  const [profile, setProfile] = useState<Profile | null>(null);
+  const [loading, setLoading] = useState(true);
+  const [sessionExpired, setSessionExpired] = useState(false);
+
+  // Restore the session on page load (uses the stored refresh token through the axios interceptor).
+  useEffect(() => {
+    api.get<Profile>('/api/auth/me')
+      .then((response) => setProfile(response.data))
+      .catch(() => setProfile(null))
+      .finally(() => setLoading(false));
+  }, []);
+
+  // The axios interceptor fires this when a token can no longer be refreshed.
+  useEffect(() => {
+    const onExpired = () => {
+      setProfile(null);
+      setSessionExpired(true);
+    };
+    window.addEventListener(SESSION_EXPIRED_EVENT, onExpired);
+    return () => window.removeEventListener(SESSION_EXPIRED_EVENT, onExpired);
+  }, []);
+
+  const login = useCallback(async (email: string, password: string, remember = true) => {
+    const { data } = await api.post('/api/auth/login', { email, password });
+    setTokens(data.accessToken, data.refreshToken, remember);
+    setSessionExpired(false);
+    setProfile(data.user as Profile);
+  }, []);
+
+  const logout = useCallback(async () => {
+    try {
+      await api.post('/api/auth/logout', { refreshToken: getRefreshToken() });
+    } catch {
+      // the local session is cleared regardless of the API response
+    }
+    clearTokens();
+    setSessionExpired(false);
+    setProfile(null);
+  }, []);
+
+  const can = useCallback((permission: string) => {
+    if (!profile) return false;
+    if (profile.roles.includes('SuperAdmin')) return true;
+    return profile.permissions.includes(permission);
+  }, [profile]);
+
+  const hasRole = useCallback((role: string) => !!profile?.roles.includes(role), [profile]);
+
+  const value = useMemo<AuthState>(
+    () => ({ profile, loading, sessionExpired, login, logout, can, hasRole }),
+    [profile, loading, sessionExpired, login, logout, can, hasRole]
+  );
+
+  return <AuthContext.Provider value={value}>{children}</AuthContext.Provider>;
+}
+
+export function useAuth(): AuthState {
+  const context = useContext(AuthContext);
+  if (!context) throw new Error('useAuth must be used inside AuthProvider');
+  return context;
+}

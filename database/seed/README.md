@@ -1,0 +1,1 @@
+No production seed accounts or fake business records are included. Create tenant and administrator provisioning through a secure, audited bootstrap process before enabling customer workflows.
