@@ -6,6 +6,7 @@ import {
 } from '@mui/material';
 import Dashboard from './pages/Dashboard';
 import Customers from './pages/Customers';
+import Vendors from './pages/Vendors';
 import PurchaseOrders from './pages/PurchaseOrders';
 import Projects from './pages/Projects';
 import ProjectDetail from './pages/ProjectDetail';
@@ -34,6 +35,7 @@ const NAV: NavItem[] = [
   { to: '/', label: 'Dashboard', permission: '', icon: '▦', group: 'Overview' },
 
   { to: '/customers', label: 'Customers', permission: 'Customers.View', icon: '☰', group: 'Operations' },
+  { to: '/vendors', label: 'Vendors', permission: 'Vendors.View', icon: '⛭', group: 'Operations' },
   { to: '/purchase-orders', label: 'Purchase Orders', permission: 'PurchaseOrders.View', icon: '▤', group: 'Operations' },
   { to: '/projects', label: 'Projects', permission: 'Projects.View', icon: '◧', group: 'Operations' },
   { to: '/inventory', label: 'Inventory', permission: 'Inventory.View', icon: '▣', group: 'Operations' },
@@ -178,6 +180,7 @@ export default function App() {
             <Route path="/login" element={<Navigate to="/" replace />} />
             <Route path="/" element={<Dashboard />} />
             <Route path="/customers" element={<Customers />} />
+            <Route path="/vendors" element={<Vendors />} />
             <Route path="/purchase-orders" element={<PurchaseOrders />} />
             <Route path="/projects" element={<Projects />} />
             <Route path="/projects/:id" element={<ProjectDetail />} />

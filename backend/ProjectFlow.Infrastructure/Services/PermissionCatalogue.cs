@@ -13,6 +13,7 @@ public static class PermissionCatalogue
         new("Users",       ["View", "Create", "Edit", "Delete", "Assign"]),
         new("Roles",       ["View", "Create", "Edit", "Delete", "Manage"]),
         new("Customers",   ["View", "Create", "Edit", "Delete", "Export"]),
+        new("Vendors",     ["View", "Create", "Edit", "Delete", "Approve"]),
         new("PurchaseOrders", ["View", "Create", "Edit", "Delete", "Approve", "Reject", "Export"]),
         new("Projects",    ["View", "Create", "Edit", "Delete", "Approve", "Assign", "Export"]),
         new("Workflow",    ["View", "Create", "Edit", "Delete", "Approve", "Reject"]),
@@ -51,6 +52,7 @@ public static class PermissionCatalogue
     [
         "Branches.View", "Departments.View", "Users.View", "Users.Assign",
         "Customers.View", "Customers.Create", "Customers.Edit",
+        "Vendors.View", "Vendors.Create", "Vendors.Edit",
         "PurchaseOrders.View", "PurchaseOrders.Create", "PurchaseOrders.Edit",
         "Projects.View", "Projects.Create", "Projects.Edit", "Projects.Assign",
         "Workflow.View", "Workflow.Edit", "Workflow.Approve", "Workflow.Reject",
@@ -69,7 +71,7 @@ public static class PermissionCatalogue
     /// </summary>
     private static readonly HashSet<string> AllowedForDepartmentAdmin =
     [
-        "Departments.View", "Users.View", "Customers.View",
+        "Departments.View", "Users.View", "Customers.View", "Vendors.View",
         "PurchaseOrders.View", "Projects.View", "Projects.Edit",
         "Workflow.View", "Workflow.Edit", "Workflow.Approve", "Workflow.Reject",
         "Tasks.View", "Tasks.Create", "Tasks.Edit", "Tasks.Assign",
@@ -82,7 +84,7 @@ public static class PermissionCatalogue
 
     private static readonly HashSet<string> AllowedForEmployee =
     [
-        "Customers.View", "Projects.View", "Workflow.View", "Tasks.View", "Tasks.Edit",
+        "Customers.View", "Vendors.View", "Projects.View", "Workflow.View", "Tasks.View", "Tasks.Edit",
         "Inventory.View", "Quality.View", "Quality.Create", "Documents.View", "Documents.Create"
     ];
 }

@@ -44,7 +44,7 @@ The complete module list agreed for the ERP. Status: ✅ built · ⚠️ partial
 | Representatives (multiple), documents, PO history, projects, transaction history, reports | ⚠️ PO/project history + outstanding |
 | Profile tabs: Overview, Contacts, Projects, Purchase Orders, Documents, Commercial, Activity | ⚠️ one page |
 
-## 5. Vendor & supplier management — ❌ to build (tables, screens, approval, certificates, quotations, performance)
+## 5. Vendor & supplier management — ⚠️ vendor master (code, GSTIN, PAN, contact, address, bank details restricted, payment terms, currency, category, rating, status) + approval built; certificates, quotations, supplier POs, deliveries, performance reports to build
 
 ## 6. Purchase order management
 

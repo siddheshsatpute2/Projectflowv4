@@ -384,6 +384,40 @@ BEGIN
 END
 GO
 
+IF OBJECT_ID('dbo.Vendors', 'U') IS NULL
+BEGIN
+    CREATE TABLE dbo.Vendors (
+        Id            uniqueidentifier NOT NULL CONSTRAINT PK_Vendors PRIMARY KEY,
+        TenantId      uniqueidentifier NOT NULL,
+        Code          nvarchar(40) NOT NULL,
+        Name          nvarchar(200) NOT NULL,
+        Gstin         nvarchar(max) NULL,
+        Pan           nvarchar(max) NULL,
+        ContactPerson nvarchar(max) NULL,
+        Email         nvarchar(max) NULL,
+        Phone         nvarchar(max) NULL,
+        AddressLine   nvarchar(max) NULL,
+        City          nvarchar(max) NULL,
+        State         nvarchar(max) NULL,
+        Country       nvarchar(max) NULL,
+        PostalCode    nvarchar(max) NULL,
+        BankDetails   nvarchar(max) NULL,
+        PaymentTerms  nvarchar(max) NULL,
+        Currency      nvarchar(max) NOT NULL,
+        Category      nvarchar(max) NOT NULL,
+        Rating        decimal(3,2) NOT NULL,
+        Status        nvarchar(max) NOT NULL,
+        IsDeleted     bit NOT NULL,
+        CreatedBy     uniqueidentifier NOT NULL,
+        CreatedAtUtc  datetime2 NOT NULL,
+        UpdatedBy     uniqueidentifier NULL,
+        UpdatedAtUtc  datetime2 NULL,
+        RowVersion    rowversion NOT NULL
+    );
+    CREATE UNIQUE INDEX IX_Vendors_TenantId_Code ON dbo.Vendors (TenantId, Code);
+END
+GO
+
 IF OBJECT_ID('dbo.PurchaseOrderLines', 'U') IS NULL
 BEGIN
     CREATE TABLE dbo.PurchaseOrderLines (
