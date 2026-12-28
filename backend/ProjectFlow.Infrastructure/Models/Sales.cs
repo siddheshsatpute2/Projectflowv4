@@ -44,3 +44,21 @@ public class PurchaseOrderRevision
     public Guid CreatedBy { get; set; }
     public DateTime CreatedAtUtc { get; set; }
 }
+
+/// <summary>One line of a purchase order: item, quantity, unit price, delivery date.</summary>
+public class PurchaseOrderLine
+{
+    public Guid Id { get; set; }
+    public Guid TenantId { get; set; }
+    public Guid PurchaseOrderId { get; set; }
+    public int LineNumber { get; set; }
+    public string ItemCode { get; set; } = "";
+    public string Description { get; set; } = "";
+    public decimal Quantity { get; set; }
+    public string Unit { get; set; } = "Nos";
+    public decimal UnitPrice { get; set; }
+    public decimal Total { get; set; }
+    public DateTime? DeliveryDate { get; set; }
+    public string? Revision { get; set; }
+    public DateTime CreatedAtUtc { get; set; }
+}

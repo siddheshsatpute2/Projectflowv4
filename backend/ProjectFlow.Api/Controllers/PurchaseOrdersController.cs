@@ -75,7 +75,9 @@ public class PurchaseOrdersController(
             .Where(r => r.PurchaseOrderId == id).OrderByDescending(r => r.RevisionNumber).ToListAsync(ct);
         var customer = await db.Customers.IgnoreQueryFilters().AsNoTracking().FirstOrDefaultAsync(c => c.Id == po.CustomerId, ct);
         var project = await db.Projects.AsNoTracking().FirstOrDefaultAsync(p => p.PurchaseOrderId == id, ct);
-        return Ok(new { po, revisions, customer, projectId = project?.Id });
+        var lines = await db.PurchaseOrderLines.AsNoTracking()
+            .Where(l => l.PurchaseOrderId == id).OrderBy(l => l.LineNumber).ToListAsync(ct);
+        return Ok(new { po, revisions, customer, projectId = project?.Id, lines });
     }
 
     [HttpPost]
@@ -177,6 +179,114 @@ public class PurchaseOrdersController(
         await audit.WriteAsync("UPDATE", "PurchaseOrder", id.ToString(), last?.SnapshotJson, revision.SnapshotJson, ct);
         await db.SaveChangesAsync(ct);
         return Ok(revision);
+    }
+
+    public record LineInput(string? ItemCode, string? Description, decimal Quantity, string? Unit, decimal UnitPrice, DateTime? DeliveryDate, string? Revision);
+
+    [HttpPost("{id:guid}/lines")]
+    [HasPermission("PurchaseOrders.Edit")]
+    public async Task<IActionResult> AddLine(Guid id, LineInput input, CancellationToken ct)
+    {
+        var po = await db.PurchaseOrders.FirstOrDefaultAsync(p => p.Id == id, ct);
+        if (po is null) return NotFound();
+        if (po.ApprovalStatus == "Approved")
+            return Conflict(new { message = "This purchase order is approved and locked. Create a new revision to change it." });
+        if (input.Quantity <= 0) return BadRequest(new { message = "Quantity must be greater than zero." });
+        if (input.UnitPrice < 0) return BadRequest(new { message = "Unit price cannot be negative." });
+
+        var nextNumber = (await db.PurchaseOrderLines.Where(l => l.PurchaseOrderId == id).MaxAsync(l => (int?)l.LineNumber, ct) ?? 0) + 1;
+        var line = new PurchaseOrderLine
+        {
+            Id = Guid.NewGuid(),
+            TenantId = po.TenantId,
+            PurchaseOrderId = id,
+            LineNumber = nextNumber,
+            ItemCode = input.ItemCode?.Trim() ?? "",
+            Description = input.Description?.Trim() ?? "",
+            Quantity = input.Quantity,
+            Unit = string.IsNullOrWhiteSpace(input.Unit) ? "Nos" : input.Unit!.Trim(),
+            UnitPrice = input.UnitPrice,
+            Total = Math.Round(input.Quantity * input.UnitPrice, 2),
+            DeliveryDate = input.DeliveryDate,
+            Revision = input.Revision,
+            CreatedAtUtc = DateTime.UtcNow
+        };
+
+        db.PurchaseOrderLines.Add(line);
+        await db.SaveChangesAsync(ct);
+        await RecalculateFromLinesAsync(po, ct);
+        await audit.WriteAsync("CREATE", "PurchaseOrderLine", line.Id.ToString(), null,
+            new { line.ItemCode, line.Quantity, line.UnitPrice, line.Total }, ct);
+
+        return Ok(line);
+    }
+
+    [HttpPut("{id:guid}/lines/{lineId:guid}")]
+    [HasPermission("PurchaseOrders.Edit")]
+    public async Task<IActionResult> UpdateLine(Guid id, Guid lineId, LineInput input, CancellationToken ct)
+    {
+        var po = await db.PurchaseOrders.FirstOrDefaultAsync(p => p.Id == id, ct);
+        if (po is null) return NotFound();
+        if (po.ApprovalStatus == "Approved")
+            return Conflict(new { message = "This purchase order is approved and locked. Create a new revision to change it." });
+
+        var line = await db.PurchaseOrderLines.FirstOrDefaultAsync(l => l.Id == lineId && l.PurchaseOrderId == id, ct);
+        if (line is null) return NotFound();
+        if (input.Quantity <= 0) return BadRequest(new { message = "Quantity must be greater than zero." });
+        if (input.UnitPrice < 0) return BadRequest(new { message = "Unit price cannot be negative." });
+
+        var old = new { line.ItemCode, line.Description, line.Quantity, line.UnitPrice, line.Total };
+        line.ItemCode = input.ItemCode?.Trim() ?? "";
+        line.Description = input.Description?.Trim() ?? "";
+        line.Quantity = input.Quantity;
+        line.Unit = string.IsNullOrWhiteSpace(input.Unit) ? "Nos" : input.Unit!.Trim();
+        line.UnitPrice = input.UnitPrice;
+        line.Total = Math.Round(input.Quantity * input.UnitPrice, 2);
+        line.DeliveryDate = input.DeliveryDate;
+        line.Revision = input.Revision;
+
+        await db.SaveChangesAsync(ct);
+        await RecalculateFromLinesAsync(po, ct);
+        await audit.WriteAsync("UPDATE", "PurchaseOrderLine", line.Id.ToString(), old,
+            new { line.ItemCode, line.Description, line.Quantity, line.UnitPrice, line.Total }, ct);
+
+        return Ok(line);
+    }
+
+    [HttpDelete("{id:guid}/lines/{lineId:guid}")]
+    [HasPermission("PurchaseOrders.Edit")]
+    public async Task<IActionResult> DeleteLine(Guid id, Guid lineId, CancellationToken ct)
+    {
+        var po = await db.PurchaseOrders.FirstOrDefaultAsync(p => p.Id == id, ct);
+        if (po is null) return NotFound();
+        if (po.ApprovalStatus == "Approved")
+            return Conflict(new { message = "This purchase order is approved and locked. Create a new revision to change it." });
+
+        var line = await db.PurchaseOrderLines.FirstOrDefaultAsync(l => l.Id == lineId && l.PurchaseOrderId == id, ct);
+        if (line is null) return NotFound();
+
+        db.PurchaseOrderLines.Remove(line);
+        await db.SaveChangesAsync(ct);
+        await RecalculateFromLinesAsync(po, ct);
+        await audit.WriteAsync("DELETE", "PurchaseOrderLine", line.Id.ToString(),
+            new { line.ItemCode, line.Quantity, line.UnitPrice, line.Total }, null, ct);
+
+        return NoContent();
+    }
+
+    /// <summary>When a PO has line items, its quantity and value are the sum of the lines.</summary>
+    private async Task RecalculateFromLinesAsync(PurchaseOrder po, CancellationToken ct)
+    {
+        var totals = await db.PurchaseOrderLines.Where(l => l.PurchaseOrderId == po.Id)
+            .GroupBy(_ => 1)
+            .Select(g => new { Quantity = g.Sum(l => l.Quantity), Value = g.Sum(l => l.Total) })
+            .FirstOrDefaultAsync(ct);
+
+        if (totals is null) return;
+        po.Quantity = totals.Quantity;
+        po.Value = totals.Value;
+        po.UpdatedAtUtc = DateTime.UtcNow;
+        await db.SaveChangesAsync(ct);
     }
 
     [HttpPost("{id:guid}/submit")]

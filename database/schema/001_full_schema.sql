@@ -384,6 +384,27 @@ BEGIN
 END
 GO
 
+IF OBJECT_ID('dbo.PurchaseOrderLines', 'U') IS NULL
+BEGIN
+    CREATE TABLE dbo.PurchaseOrderLines (
+        Id              uniqueidentifier NOT NULL CONSTRAINT PK_PurchaseOrderLines PRIMARY KEY,
+        TenantId        uniqueidentifier NOT NULL,
+        PurchaseOrderId uniqueidentifier NOT NULL,
+        LineNumber      int NOT NULL,
+        ItemCode        nvarchar(60) NOT NULL,
+        Description     nvarchar(max) NOT NULL,
+        Quantity        decimal(18,3) NOT NULL,
+        Unit            nvarchar(20) NOT NULL,
+        UnitPrice       decimal(18,2) NOT NULL,
+        Total           decimal(18,2) NOT NULL,
+        DeliveryDate    datetime2 NULL,
+        Revision        nvarchar(max) NULL,
+        CreatedAtUtc    datetime2 NOT NULL
+    );
+    CREATE INDEX IX_PurchaseOrderLines_PurchaseOrderId_LineNumber ON dbo.PurchaseOrderLines (PurchaseOrderId, LineNumber);
+END
+GO
+
 IF OBJECT_ID('dbo.Projects', 'U') IS NULL
 BEGIN
     CREATE TABLE dbo.Projects (

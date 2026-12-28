@@ -45,6 +45,7 @@ public class ProjectFlowDbContext : IdentityDbContext<ApplicationUser, Applicati
     public DbSet<QualityInspection> QualityInspections => Set<QualityInspection>();
     public DbSet<AuditLog> AuditLogs => Set<AuditLog>();
     public DbSet<ProjectPlan> ProjectPlans => Set<ProjectPlan>();
+    public DbSet<PurchaseOrderLine> PurchaseOrderLines => Set<PurchaseOrderLine>();
 
     protected override void OnModelCreating(ModelBuilder b)
     {
@@ -305,6 +306,17 @@ public class ProjectFlowDbContext : IdentityDbContext<ApplicationUser, Applicati
             e.HasKey(x => x.Id);
             e.Property(x => x.InspectionNumber).HasMaxLength(60).IsRequired();
             e.HasIndex(x => new { x.TenantId, x.InspectionNumber }).IsUnique();
+            e.HasQueryFilter(x => x.TenantId == _tenantId);
+        });
+
+        b.Entity<PurchaseOrderLine>(e =>
+        {
+            e.ToTable("PurchaseOrderLines");
+            e.HasKey(x => x.Id);
+            e.Property(x => x.Quantity).HasPrecision(18, 3);
+            e.Property(x => x.UnitPrice).HasPrecision(18, 2);
+            e.Property(x => x.Total).HasPrecision(18, 2);
+            e.HasIndex(x => new { x.PurchaseOrderId, x.LineNumber });
             e.HasQueryFilter(x => x.TenantId == _tenantId);
         });
 

@@ -52,7 +52,7 @@ The complete module list agreed for the ERP. Status: ✅ built · ⚠️ partial
 |---|---|
 | General: internal PO id, customer, customer PO no., PO date, receipt date, project name, customer representative, buyer, currency, revision, status, quantity, total value | ✅ (receipt date missing) |
 | Confirmation: required, status, confirmed by, date, remarks, approval document | ⚠️ status only |
-| PO line items (item code, description, qty, unit, unit price, total, delivery date, revision) | ❌ |
+| PO line items (item code, description, qty, unit, unit price, total, delivery date, revision) | ✅ `/api/purchase-orders/{id}/lines` + Line items section on the PO dialog (PO totals recalculated from the lines; blocked once approved) |
 | Revisions preserved, never overwritten | ✅ `PurchaseOrderRevisions` |
 | Upload PO PDF, submit, approve, revise, cancel, link to project, ordered vs delivered | ⚠️ revision/approval/project link; PDF upload + lines to build |
 

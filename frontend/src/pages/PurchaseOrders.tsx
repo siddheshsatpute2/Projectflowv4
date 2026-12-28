@@ -25,11 +25,17 @@ const STATUS_COLOR: Record<string, 'default' | 'warning' | 'success' | 'error' |
   Draft: 'default', PendingApproval: 'warning', Approved: 'success', Rejected: 'error'
 };
 
+type PoLine = {
+  id: string; lineNumber: number; itemCode: string; description: string; quantity: number;
+  unit: string; unitPrice: number; total: number; deliveryDate?: string | null; revision?: string | null;
+};
+
 type PoDetail = {
   po: PurchaseOrder & { terms?: string | null; remarks?: string | null; buyerName?: string | null };
   revisions: { id: string; revisionNumber: number; changeSummary?: string | null; createdAtUtc: string; snapshotJson: string }[];
   customer?: { id: string; name: string } | null;
   projectId?: string | null;
+  lines?: PoLine[];
 };
 
 export default function PurchaseOrders() {
@@ -41,6 +47,24 @@ export default function PurchaseOrders() {
   const [form, setForm] = useState<PoForm>(EMPTY);
   const [selectedId, setSelectedId] = useState<string | null>(null);
   const [revisionNote, setRevisionNote] = useState('');
+  const [lineForm, setLineForm] = useState({ itemCode: '', description: '', quantity: '1', unit: 'Nos', unitPrice: '0', deliveryDate: '' });
+
+  const addLine = useMutation({
+    mutationFn: async () =>
+      api.post(`/api/purchase-orders/${selectedId}/lines`, {
+        itemCode: lineForm.itemCode,
+        description: lineForm.description,
+        quantity: Number(lineForm.quantity),
+        unit: lineForm.unit,
+        unitPrice: Number(lineForm.unitPrice),
+        deliveryDate: lineForm.deliveryDate || null,
+        revision: null
+      }),
+    onSuccess: () => {
+      setLineForm({ itemCode: '', description: '', quantity: '1', unit: 'Nos', unitPrice: '0', deliveryDate: '' });
+      void detail.refetch();
+    }
+  });
 
   const orders = useQuery({
     queryKey: ['purchase-orders', search],
@@ -185,6 +209,31 @@ export default function PurchaseOrders() {
                 <Box><Typography variant="caption" color="text.secondary">Quantity</Typography><Typography>{po.quantity}</Typography></Box>
                 <Box><Typography variant="caption" color="text.secondary">Delivery</Typography><Typography>{po.deliveryDate ? String(po.deliveryDate).slice(0, 10) : '—'}</Typography></Box>
                 <Box><Typography variant="caption" color="text.secondary">Revision</Typography><Typography>{po.currentRevision}</Typography></Box>
+              </Stack>
+
+              <Divider />
+              <Typography variant="subtitle2" fontWeight={700}>Line items ({(detail.data?.lines ?? []).length})</Typography>
+              <Stack spacing={1}>
+                {(detail.data?.lines ?? []).map((line) => (
+                  <Box key={line.id} sx={{ display: 'flex', gap: 1.5, alignItems: 'center', p: 1, border: 1, borderColor: 'divider', borderRadius: 1 }}>
+                    <Typography variant="body2" color="text.secondary" sx={{ width: 24 }}>{line.lineNumber}</Typography>
+                    <Typography variant="body2" sx={{ flex: 1 }}>{line.itemCode} — {line.description}</Typography>
+                    <Typography variant="body2">{line.quantity} {line.unit} × {line.unitPrice}</Typography>
+                    <Typography variant="body2" fontWeight={700}>{line.total}</Typography>
+                  </Box>
+                ))}
+                {can('PurchaseOrders.Edit') && po.approvalStatus !== 'Approved' && (
+                  <Stack direction={{ xs: 'column', md: 'row' }} spacing={1}>
+                    <TextField size="small" label="Item code" value={lineForm.itemCode} onChange={(e) => setLineForm({ ...lineForm, itemCode: e.target.value })} />
+                    <TextField size="small" label="Description" sx={{ flex: 1 }} value={lineForm.description} onChange={(e) => setLineForm({ ...lineForm, description: e.target.value })} />
+                    <TextField size="small" type="number" label="Qty" sx={{ width: 90 }} value={lineForm.quantity} onChange={(e) => setLineForm({ ...lineForm, quantity: e.target.value })} />
+                    <TextField size="small" label="Unit" sx={{ width: 90 }} value={lineForm.unit} onChange={(e) => setLineForm({ ...lineForm, unit: e.target.value })} />
+                    <TextField size="small" type="number" label="Unit price" sx={{ width: 120 }} value={lineForm.unitPrice} onChange={(e) => setLineForm({ ...lineForm, unitPrice: e.target.value })} />
+                    <TextField size="small" type="date" label="Delivery" InputLabelProps={{ shrink: true }} value={lineForm.deliveryDate} onChange={(e) => setLineForm({ ...lineForm, deliveryDate: e.target.value })} />
+                    <Button variant="outlined" onClick={() => addLine.mutate()} disabled={addLine.isPending}>Add line</Button>
+                  </Stack>
+                )}
+                {addLine.isError && <Alert severity="error">{errorMessage(addLine.error)}</Alert>}
               </Stack>
 
               <Divider />
