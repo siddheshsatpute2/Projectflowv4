@@ -2,6 +2,10 @@
 
 ## Implemented
 
+- TOTP two-factor authentication (authenticator app) — `/api/auth/mfa/setup`, `/enable`, `/disable`, `/verify`;
+  the code step uses a short-lived token on a separate audience so it can never call the API.
+- Department-level scoping for Department Admins (projects, tasks, users, materials).
+
 - ASP.NET Core Identity password hashing, lockout (5 attempts / 15 minutes), unique email.
 - JWT access tokens (HS256, 20 minutes) with issuer/audience/lifetime validation; no inbound claim mapping.
 - Refresh tokens: 64 random bytes, stored as SHA-256 hash, rotated on every refresh, revoked on logout,

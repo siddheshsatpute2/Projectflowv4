@@ -23,7 +23,7 @@ function BuildStamp({ light = false }: { light?: boolean }) {
 }
 
 export default function Login() {
-  const { login, sessionExpired } = useAuth();
+  const { login, verifyMfa, sessionExpired } = useAuth();
   const navigate = useNavigate();
   const location = useLocation();
 
@@ -34,6 +34,11 @@ export default function Login() {
   const [touched, setTouched] = useState(false);
   const [error, setError] = useState('');
   const [busy, setBusy] = useState(false);
+
+  // Second factor
+  const [step, setStep] = useState<'credentials' | 'mfa'>('credentials');
+  const [mfaToken, setMfaToken] = useState('');
+  const [code, setCode] = useState('');
 
   const emailValid = /^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email.trim());
   const passwordValid = password.length > 0;
@@ -47,15 +52,42 @@ export default function Login() {
     setError('');
     setBusy(true);
     try {
-      await login(email.trim(), password, remember);
-      if (remember) localStorage.setItem(REMEMBERED_EMAIL_KEY, email.trim());
-      else localStorage.removeItem(REMEMBERED_EMAIL_KEY);
+      const result = await login(email.trim(), password, remember);
 
-      const from = (location.state as { from?: string } | null)?.from;
-      navigate(from && from !== '/login' ? from : '/', { replace: true });
+      if (result.requiresMfa && result.mfaToken) {
+        setMfaToken(result.mfaToken);
+        setCode('');
+        setStep('mfa');
+        setBusy(false);
+        return;
+      }
+
+      finishSignIn();
     } catch (err) {
       setError(errorMessage(err, 'Sign in failed. Check your email and password.'));
-    } finally {
+      setBusy(false);
+    }
+  }
+
+  function finishSignIn() {
+    if (remember) localStorage.setItem(REMEMBERED_EMAIL_KEY, email.trim());
+    else localStorage.removeItem(REMEMBERED_EMAIL_KEY);
+
+    const from = (location.state as { from?: string } | null)?.from;
+    navigate(from && from !== '/login' ? from : '/', { replace: true });
+  }
+
+  async function onSubmitMfa(event: FormEvent) {
+    event.preventDefault();
+    if (code.trim().length !== 6 || busy) return;
+
+    setError('');
+    setBusy(true);
+    try {
+      await verifyMfa(mfaToken, code.trim(), remember);
+      finishSignIn();
+    } catch (err) {
+      setError(errorMessage(err, 'Invalid authentication code.'));
       setBusy(false);
     }
   }
@@ -117,6 +149,42 @@ export default function Login() {
             </Alert>
           )}
 
+          {step === 'mfa' ? (
+            <form onSubmit={onSubmitMfa} noValidate>
+              <Stack spacing={2}>
+                <Alert severity="info">
+                  Two-factor authentication is on for this account. Enter the 6-digit code from your authenticator app.
+                </Alert>
+
+                <TextField
+                  label="Authentication code"
+                  value={code}
+                  onChange={(event) => setCode(event.target.value.replace(/\D/g, '').slice(0, 6))}
+                  autoFocus
+                  fullWidth
+                  inputProps={{ inputMode: 'numeric', autoComplete: 'one-time-code', maxLength: 6 }}
+                  error={touched && code.trim().length !== 6}
+                  helperText={touched && code.trim().length !== 6 ? 'Enter the 6-digit code.' : ' '}
+                />
+
+                {error && <Alert severity="error">{error}</Alert>}
+
+                <Button
+                  type="submit"
+                  variant="contained"
+                  size="large"
+                  disabled={busy || code.trim().length !== 6}
+                  startIcon={busy ? <CircularProgress size={18} color="inherit" /> : undefined}
+                >
+                  {busy ? 'Verifying…' : 'Verify and sign in'}
+                </Button>
+
+                <Button variant="text" onClick={() => { setStep('credentials'); setMfaToken(''); setCode(''); setError(''); }}>
+                  Use a different account
+                </Button>
+              </Stack>
+            </form>
+          ) : (
           <form onSubmit={onSubmit} noValidate>
             <Stack spacing={2}>
               <TextField
@@ -176,6 +244,7 @@ export default function Login() {
               </Button>
             </Stack>
           </form>
+          )}
 
           <Box sx={{ mt: 4, display: 'flex', justifyContent: 'space-between', alignItems: 'center' }}>
             <Typography variant="caption" color="text.secondary">© ProjectFlow</Typography>

@@ -12,7 +12,7 @@ namespace ProjectFlow.Api.Controllers;
 public class MaterialsController(ProjectFlowDbContext db, ITenantContext tenant, IAuditWriter audit) : ControllerBase
 {
     public record MaterialInput(string Code, string Name, string? Description, string Category, string Unit,
-        decimal MinimumStock, string? Warehouse, string? SupplierName, decimal UnitCost);
+        decimal MinimumStock, string? Warehouse, string? SupplierName, decimal UnitCost, Guid? DepartmentId);
 
     public record MovementInput(string MovementType, decimal Quantity, Guid? ProjectId, string? Reference, string? Notes);
 
@@ -21,6 +21,11 @@ public class MaterialsController(ProjectFlowDbContext db, ITenantContext tenant,
     public async Task<IActionResult> List([FromQuery] string? search, [FromQuery] bool lowStock = false, CancellationToken ct = default)
     {
         var query = db.Materials.AsNoTracking().AsQueryable();
+        if (tenant.IsDepartmentScoped && tenant.DepartmentId is not null)
+        {
+            var departmentId = tenant.DepartmentId.Value;
+            query = query.Where(m => m.DepartmentId == departmentId || m.DepartmentId == null);
+        }
         if (!string.IsNullOrWhiteSpace(search))
             query = query.Where(m => m.Code.Contains(search) || m.Name.Contains(search) || m.Category.Contains(search));
         if (lowStock) query = query.Where(m => m.AvailableQuantity <= m.MinimumStock);
@@ -46,7 +51,8 @@ public class MaterialsController(ProjectFlowDbContext db, ITenantContext tenant,
             Description = input.Description, Category = input.Category ?? string.Empty,
             Unit = string.IsNullOrWhiteSpace(input.Unit) ? "Nos" : input.Unit!,
             MinimumStock = input.MinimumStock, Warehouse = input.Warehouse, SupplierName = input.SupplierName,
-            UnitCost = input.UnitCost, AvailableQuantity = 0, ReservedQuantity = 0,
+            UnitCost = input.UnitCost, DepartmentId = input.DepartmentId ?? tenant.DepartmentId,
+            AvailableQuantity = 0, ReservedQuantity = 0,
             CreatedAtUtc = DateTime.UtcNow, CreatedBy = tenant.UserId.Value
         };
         db.Materials.Add(material);
@@ -71,6 +77,7 @@ public class MaterialsController(ProjectFlowDbContext db, ITenantContext tenant,
         material.Warehouse = input.Warehouse;
         material.SupplierName = input.SupplierName;
         material.UnitCost = input.UnitCost;
+        material.DepartmentId = input.DepartmentId ?? material.DepartmentId;
 
         await audit.WriteAsync("UPDATE", "Material", id.ToString(), old, new { material.Name, material.Category, material.MinimumStock, material.Warehouse, material.SupplierName, material.UnitCost }, ct);
         await db.SaveChangesAsync(ct);

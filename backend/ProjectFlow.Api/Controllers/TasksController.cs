@@ -20,6 +20,13 @@ public class TasksController(ProjectFlowDbContext db, ITenantContext tenant, IAu
         [FromQuery] string? status = null, CancellationToken ct = default)
     {
         var query = db.Tasks.AsNoTracking().AsQueryable();
+        if (tenant.IsDepartmentScoped && tenant.DepartmentId is not null)
+        {
+            var departmentId = tenant.DepartmentId.Value;
+            var userId = tenant.UserId;
+            query = query.Where(t => t.AssigneeId == userId ||
+                db.ProjectStages.Any(s => s.Id == t.ProjectStageId && s.DepartmentId == departmentId));
+        }
         if (projectId is not null) query = query.Where(t => t.ProjectId == projectId);
         if (mine && tenant.UserId is not null) query = query.Where(t => t.AssigneeId == tenant.UserId);
         if (!string.IsNullOrWhiteSpace(status)) query = query.Where(t => t.Status == status);
@@ -65,6 +72,15 @@ public class TasksController(ProjectFlowDbContext db, ITenantContext tenant, IAu
     {
         var task = await db.Tasks.FirstOrDefaultAsync(t => t.Id == id, ct);
         if (task is null) return NotFound();
+
+        if (tenant.IsDepartmentScoped && tenant.DepartmentId is not null && task.AssigneeId != tenant.UserId)
+        {
+            var departmentId = tenant.DepartmentId.Value;
+            var inDepartment = task.ProjectStageId is not null
+                && await db.ProjectStages.AnyAsync(s => s.Id == task.ProjectStageId && s.DepartmentId == departmentId, ct);
+            if (!inDepartment)
+                return StatusCode(StatusCodes.Status403Forbidden, new { message = "This task belongs to another department." });
+        }
 
         var old = new { task.Title, task.Status, task.ProgressPercent, task.AssigneeId };
         if (!string.IsNullOrWhiteSpace(input.Title)) task.Title = input.Title!.Trim();

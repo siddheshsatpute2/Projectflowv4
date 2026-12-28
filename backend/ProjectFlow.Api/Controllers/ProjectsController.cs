@@ -31,6 +31,13 @@ public class ProjectsController(ProjectFlowDbContext db, ITenantContext tenant, 
         if (User.IsInRole("BranchAdmin") && !User.IsInRole("CompanyAdmin") && tenant.BranchId is not null)
             query = query.Where(p => p.BranchId == tenant.BranchId);
 
+        // Department Admin sees only projects that have a stage in their department.
+        if (tenant.IsDepartmentScoped && tenant.DepartmentId is not null)
+        {
+            var departmentId = tenant.DepartmentId.Value;
+            query = query.Where(p => db.ProjectStages.Any(s => s.ProjectId == p.Id && s.DepartmentId == departmentId));
+        }
+
         if (!string.IsNullOrWhiteSpace(search))
             query = query.Where(p => p.Name.Contains(search) || p.Code.Contains(search));
         if (!string.IsNullOrWhiteSpace(status)) query = query.Where(p => p.Status == status);
@@ -48,6 +55,13 @@ public class ProjectsController(ProjectFlowDbContext db, ITenantContext tenant, 
     {
         var project = await db.Projects.AsNoTracking().FirstOrDefaultAsync(p => p.Id == id, ct);
         if (project is null) return NotFound();
+
+        if (tenant.IsDepartmentScoped && tenant.DepartmentId is not null)
+        {
+            var departmentId = tenant.DepartmentId.Value;
+            if (!await db.ProjectStages.AnyAsync(s => s.ProjectId == id && s.DepartmentId == departmentId, ct))
+                return StatusCode(StatusCodes.Status403Forbidden, new { message = "This project has no stage in your department." });
+        }
 
         var stages = await db.ProjectStages.AsNoTracking().Where(s => s.ProjectId == id).OrderBy(s => s.Sequence).ToListAsync(ct);
         var tasks = await db.Tasks.AsNoTracking().Where(t => t.ProjectId == id).OrderBy(t => t.DueDate).ToListAsync(ct);
@@ -185,6 +199,9 @@ public class ProjectsController(ProjectFlowDbContext db, ITenantContext tenant, 
         if (stage is null) return NotFound();
         var project = await db.Projects.FirstOrDefaultAsync(p => p.Id == projectId, ct);
         if (project is null) return NotFound();
+
+        if (tenant.IsDepartmentScoped && tenant.DepartmentId is not null && stage.DepartmentId != tenant.DepartmentId)
+            return StatusCode(StatusCodes.Status403Forbidden, new { message = "This stage belongs to another department." });
 
         // Dependency gate: a dependent stage cannot start until its prerequisites are completed.
         if (stage.WorkflowStageId is not null && !string.IsNullOrEmpty(input.Status) && input.Status != "NotStarted")

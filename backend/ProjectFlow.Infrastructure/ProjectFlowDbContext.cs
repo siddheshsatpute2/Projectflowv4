@@ -232,6 +232,7 @@ public class ProjectFlowDbContext : IdentityDbContext<ApplicationUser, Applicati
             e.Property(x => x.UnitCost).HasPrecision(18, 2);
             e.Property(x => x.RowVersion).IsRowVersion();
             e.HasIndex(x => new { x.TenantId, x.Code }).IsUnique();
+            e.HasIndex(x => new { x.TenantId, x.DepartmentId });
             e.HasQueryFilter(x => !x.IsDeleted && x.TenantId == _tenantId);
         });
 

@@ -24,6 +24,8 @@ services:
       Bootstrap__SuperAdminEmail: ${PROJECTFLOW_SUPERADMIN_EMAIL}
       Bootstrap__SuperAdminPassword: ${PROJECTFLOW_SUPERADMIN_PASSWORD}
       Cors__Origins__0: ${PROJECTFLOW_CORS_ORIGIN}
+      Https__Redirect: "false"   # TLS is terminated by the proxy in front of the container
+      Storage__Root: /app/uploads
       ApplyMigrationsOnStartup: "true"
       SeedOnStartup: "true"
     ports:

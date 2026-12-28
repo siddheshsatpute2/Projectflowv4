@@ -69,7 +69,7 @@ export default function Users() {
             <TextField label="Email" type="email" value={form.email} onChange={(e) => setForm({ ...form, email: e.target.value })} required />
             <TextField label="Temporary password" type="password" value={form.password} onChange={(e) => setForm({ ...form, password: e.target.value })} required />
             <TextField select label="Role" value={form.role} onChange={(e) => setForm({ ...form, role: e.target.value })} SelectProps={{ native: true }}>
-              {['Employee', 'BranchAdmin'].map((role) => <option key={role} value={role}>{role}</option>)}
+              {['Employee', 'DepartmentAdmin', 'BranchAdmin'].map((role) => <option key={role} value={role}>{role}</option>)}
             </TextField>
             <TextField select label="Branch" value={form.branchId} onChange={(e) => setForm({ ...form, branchId: e.target.value })} SelectProps={{ native: true }}>
               <option value="">None</option>

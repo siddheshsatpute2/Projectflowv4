@@ -1,7 +1,7 @@
 import { useState } from 'react';
 import { Link, NavLink, Navigate, Route, Routes, useLocation } from 'react-router-dom';
 import {
-  AppBar, Avatar, Box, Chip, Divider, Drawer, IconButton, List, ListItemButton, ListItemIcon,
+  Alert, AppBar, Avatar, Box, Button, Chip, Divider, Drawer, IconButton, List, ListItemButton, ListItemIcon,
   ListItemText, Menu, MenuItem, Stack, Toolbar, Typography, useMediaQuery, useTheme, Badge, CircularProgress
 } from '@mui/material';
 import Dashboard from './pages/Dashboard';
@@ -19,6 +19,7 @@ import Users from './pages/Users';
 import Branches from './pages/Branches';
 import Roles from './pages/Roles';
 import Companies from './pages/Companies';
+import Security from './pages/Security';
 import Login from './pages/Login';
 import { useAuth } from './auth';
 import { useQuery } from '@tanstack/react-query';
@@ -36,6 +37,7 @@ const NAV: NavItem[] = [
   { to: '/dispatches', label: 'Dispatches', permission: 'Dispatches.View', icon: '➤' },
   { to: '/approvals', label: 'Approvals', permission: 'Approvals.View', icon: '✓' },
   { to: '/notifications', label: 'Notifications', permission: '', icon: '!' },
+  { to: '/security', label: 'Security', permission: '', icon: '⚿' },
   { to: '/audit-logs', label: 'Audit Logs', permission: 'Audit.View', icon: '◎' },
   { to: '/admin/users', label: 'Users', permission: 'Users.View', icon: '☺' },
   { to: '/admin/branches', label: 'Branches', permission: 'Branches.View', icon: '⌂' },
@@ -149,6 +151,15 @@ export default function App() {
 
       <Box component="main" sx={{ flexGrow: 1, p: { xs: 2, md: 3 }, pt: { xs: 10, md: 11 }, minWidth: 0 }}>
         <Stack spacing={2}>
+          {profile.mfaRequired && (
+            <Alert
+              severity="warning"
+              action={<Button color="inherit" size="small" component={Link} to="/security">Set up</Button>}
+            >
+              Your Super Admin account does not have two-factor authentication yet.
+            </Alert>
+          )}
+
           <Routes>
             <Route path="/login" element={<Navigate to="/" replace />} />
             <Route path="/" element={<Dashboard />} />
@@ -161,6 +172,7 @@ export default function App() {
             <Route path="/dispatches" element={<Dispatches />} />
             <Route path="/approvals" element={<Approvals />} />
             <Route path="/notifications" element={<Notifications />} />
+            <Route path="/security" element={<Security />} />
             <Route path="/audit-logs" element={<AuditLogs />} />
             <Route path="/admin/users" element={<Users />} />
             <Route path="/admin/branches" element={<Branches />} />

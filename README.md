@@ -130,10 +130,14 @@ Every setting can be supplied as an environment variable with `__` as the separa
 
 | Role | Scope |
 |---|---|
-| **SuperAdmin** | Platform: companies, subscriptions, platform dashboard, all audit logs. No tenant data unless acting inside a company |
+| **SuperAdmin** | Platform: companies, subscriptions, platform dashboard, all audit logs. Separate login, no company |
 | **CompanyAdmin** | Everything inside their company except company (tenant) management |
 | **BranchAdmin** | Their branch: projects, stages, tasks, inventory, quality, dispatch; can approve workflow steps |
+| **DepartmentAdmin** | Their department only: stages, tasks, quality, inventory of that department |
 | **Employee** | Their assigned projects, tasks and documents; can update progress on their tasks |
+
+Two-factor authentication (authenticator app) is available to every user from the **Security** page and is
+prompted for Super Admin accounts. See `docs/ADMIN_STRUCTURE.md` for the full account hierarchy.
 
 Permissions are `Module.Action` pairs (e.g. `Customers.Create`, `PurchaseOrders.Approve`). They are granted through roles or per-user overrides; an explicit deny always wins. The API checks them with `[HasPermission("...")]` — hiding a button in the UI is not a security control.
 
@@ -180,4 +184,4 @@ The integration tests boot the real API with `WebApplicationFactory`, swapping o
 
 Do not expose SQL Server to the internet. Keep the connection string and signing key in a secret store.
 
-See `docs/` for architecture, database, security and roadmap notes.
+See `docs/` for architecture, database, security, deployment, the production checklist and the client requirements checklist.

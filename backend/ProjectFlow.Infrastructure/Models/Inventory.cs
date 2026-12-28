@@ -12,6 +12,7 @@ public class Material
     public decimal AvailableQuantity { get; set; }
     public decimal ReservedQuantity { get; set; }
     public decimal MinimumStock { get; set; }
+    public Guid? DepartmentId { get; set; }
     public string? Warehouse { get; set; }
     public string? SupplierName { get; set; }
     public decimal UnitCost { get; set; }

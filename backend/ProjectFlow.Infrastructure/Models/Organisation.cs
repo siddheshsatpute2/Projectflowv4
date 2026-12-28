@@ -57,6 +57,11 @@ public class ApplicationUser : IdentityUser<Guid>
     public DateTime CreatedAtUtc { get; set; }
     public DateTime? LastLoginAtUtc { get; set; }
     public bool IsDeleted { get; set; }
+
+    // TOTP-based multi-factor authentication (authenticator app).
+    public string? MfaSecret { get; set; }
+    public bool MfaEnabled { get; set; }
+    public DateTime? MfaEnabledAtUtc { get; set; }
 }
 
 public class ApplicationRole : IdentityRole<Guid>

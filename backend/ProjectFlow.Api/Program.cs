@@ -1,6 +1,7 @@
 using System.Text;
 using System.Threading.RateLimiting;
 using Microsoft.AspNetCore.Authentication.JwtBearer;
+using Microsoft.AspNetCore.HttpOverrides;
 using Microsoft.AspNetCore.Identity;
 using Microsoft.EntityFrameworkCore;
 using Microsoft.IdentityModel.Tokens;
@@ -78,6 +79,20 @@ builder.Services.AddCors(options => options.AddPolicy("frontend", policy =>
 builder.Services.AddRateLimiter(options =>
 {
     options.RejectionStatusCode = StatusCodes.Status429TooManyRequests;
+
+    // Global per-IP budget for every endpoint.
+    options.GlobalLimiter = PartitionedRateLimiter.Create<HttpContext, string>(context =>
+    {
+        var key = context.Connection.RemoteIpAddress?.ToString() ?? "unknown";
+        return RateLimitPartition.GetFixedWindowLimiter(key, _ => new FixedWindowRateLimiterOptions
+        {
+            PermitLimit = 600,
+            Window = TimeSpan.FromMinutes(1),
+            QueueLimit = 0
+        });
+    });
+
+    // Stricter budget for the sign-in endpoints.
     options.AddFixedWindowLimiter("auth", limiter =>
     {
         limiter.PermitLimit = 30;
@@ -87,6 +102,22 @@ builder.Services.AddRateLimiter(options =>
 });
 
 var app = builder.Build();
+
+// Behind a reverse proxy (nginx, IIS, Docker) the client IP and scheme arrive in X-Forwarded-* headers.
+app.UseForwardedHeaders(new ForwardedHeadersOptions
+{
+    ForwardedHeaders = ForwardedHeaders.XForwardedFor | ForwardedHeaders.XForwardedProto
+});
+
+// Security headers on every response.
+app.Use(async (context, next) =>
+{
+    context.Response.Headers["X-Content-Type-Options"] = "nosniff";
+    context.Response.Headers["X-Frame-Options"] = "DENY";
+    context.Response.Headers["Referrer-Policy"] = "no-referrer";
+    context.Response.Headers["Permissions-Policy"] = "camera=(), microphone=(), geolocation=()";
+    await next();
+});
 
 // Uniform JSON error responses; never leak stack traces or SQL to the client.
 app.Use(async (context, next) =>
@@ -109,6 +140,15 @@ app.Use(async (context, next) =>
 app.UseCors("frontend");
 app.UseRateLimiter();
 
+// HTTPS redirect is on outside Development unless Https:Redirect is set to false
+// (set it to false when TLS is terminated by the reverse proxy and the API is reached over http).
+var redirectToHttps = app.Configuration.GetValue<bool?>("Https:Redirect") ?? !app.Environment.IsDevelopment();
+if (redirectToHttps)
+{
+    app.UseHsts();
+    app.UseHttpsRedirection();
+}
+
 if (app.Environment.IsDevelopment())
 {
     app.UseSwagger();
@@ -119,6 +159,15 @@ app.UseAuthentication();
 app.UseAuthorization();
 
 app.MapGet("/health", () => Results.Ok(new { status = "ok", utc = DateTime.UtcNow }));
+app.MapGet("/health/ready", async (ProjectFlowDbContext db, CancellationToken ct) =>
+{
+    bool ready;
+    try { ready = await db.Database.CanConnectAsync(ct); }
+    catch { ready = false; }
+    return ready
+        ? Results.Ok(new { status = "ready", utc = DateTime.UtcNow })
+        : Results.Json(new { status = "unavailable" }, statusCode: StatusCodes.Status503ServiceUnavailable);
+});
 app.MapControllers();
 
 using (var scope = app.Services.CreateScope())

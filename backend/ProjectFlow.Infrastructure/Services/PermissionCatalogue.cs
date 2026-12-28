@@ -30,7 +30,7 @@ public static class PermissionCatalogue
     public static IEnumerable<(string Module, string Action)> All()
         => Modules.SelectMany(m => m.Actions.Select(a => (m.Module, a)));
 
-    public static readonly string[] SystemRoles = ["SuperAdmin", "CompanyAdmin", "BranchAdmin", "Employee"];
+    public static readonly string[] SystemRoles = ["SuperAdmin", "CompanyAdmin", "BranchAdmin", "DepartmentAdmin", "Employee"];
 
     /// <summary>Permission names granted to a system role. SuperAdmin is granted everything at runtime.</summary>
     public static IReadOnlyCollection<string> DefaultsFor(string role)
@@ -41,6 +41,7 @@ public static class PermissionCatalogue
             "SuperAdmin" => all,
             "CompanyAdmin" => all.Where(p => !p.StartsWith("Companies.")).ToArray(),
             "BranchAdmin" => all.Where(p => AllowedForBranchAdmin.Contains(p)).ToArray(),
+            "DepartmentAdmin" => all.Where(p => AllowedForDepartmentAdmin.Contains(p)).ToArray(),
             "Employee" => all.Where(p => AllowedForEmployee.Contains(p)).ToArray(),
             _ => []
         };
@@ -60,6 +61,23 @@ public static class PermissionCatalogue
         "Approvals.View", "Approvals.Approve", "Approvals.Reject",
         "Documents.View", "Documents.Create", "Documents.Delete",
         "Reports.View", "Audit.View"
+    ];
+
+    /// <summary>
+    /// Department Admin: full control of their own department's stages and tasks, and read access
+    /// to the rest. Data is further limited to the user's DepartmentId by the API (see ITenantContext.IsDepartmentScoped).
+    /// </summary>
+    private static readonly HashSet<string> AllowedForDepartmentAdmin =
+    [
+        "Departments.View", "Users.View", "Customers.View",
+        "PurchaseOrders.View", "Projects.View", "Projects.Edit",
+        "Workflow.View", "Workflow.Edit", "Workflow.Approve", "Workflow.Reject",
+        "Tasks.View", "Tasks.Create", "Tasks.Edit", "Tasks.Assign",
+        "Inventory.View", "Inventory.Create", "Inventory.Edit", "Inventory.Manage",
+        "Quality.View", "Quality.Create", "Quality.Edit", "Quality.Approve", "Quality.Reject",
+        "Invoices.View", "Dispatches.View",
+        "Approvals.View", "Approvals.Approve", "Approvals.Reject",
+        "Documents.View", "Documents.Create", "Reports.View"
     ];
 
     private static readonly HashSet<string> AllowedForEmployee =

@@ -31,6 +31,8 @@ public class UsersController(
         var query = db.Users.AsNoTracking().Where(u => u.TenantId == tenant.TenantId && !u.IsDeleted);
         if (IsBranchScoped && tenant.BranchId is not null)
             query = query.Where(u => u.BranchId == tenant.BranchId);
+        if (tenant.IsDepartmentScoped && tenant.DepartmentId is not null)
+            query = query.Where(u => u.DepartmentId == tenant.DepartmentId);
         if (!string.IsNullOrWhiteSpace(search))
             query = query.Where(u => u.Email!.Contains(search) || u.FullName.Contains(search));
 
@@ -63,6 +65,8 @@ public class UsersController(
             return BadRequest(new { message = $"The {role} role cannot be assigned from this screen." });
         if (!await roleManager.RoleExistsAsync(role))
             return BadRequest(new { message = $"Role '{role}' does not exist." });
+        if (role == "DepartmentAdmin" && input.DepartmentId is null)
+            return BadRequest(new { message = "A Department Admin must be assigned to a department." });
 
         var user = new ApplicationUser
         {

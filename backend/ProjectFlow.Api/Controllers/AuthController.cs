@@ -2,6 +2,9 @@ using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Identity;
 using Microsoft.AspNetCore.Mvc;
 using Microsoft.AspNetCore.RateLimiting;
+using System.IdentityModel.Tokens.Jwt;
+using System.Text;
+using Microsoft.IdentityModel.Tokens;
 using Microsoft.EntityFrameworkCore;
 using ProjectFlow.Api.Services;
 using ProjectFlow.Infrastructure;
@@ -24,6 +27,8 @@ public class AuthController(
     public record LoginInput(string Email, string Password);
     public record RefreshInput(string RefreshToken);
     public record LogoutInput(string? RefreshToken);
+    public record MfaVerifyInput(string? MfaToken, string? Code);
+    public record MfaCodeInput(string? Code);
 
     [HttpPost("login")]
     [AllowAnonymous]
@@ -71,23 +76,114 @@ public class AuthController(
         }
 
         await userManager.ResetAccessFailedCountAsync(user);
+
+        // Second factor: the password is correct, now ask for the authenticator code.
+        if (user.MfaEnabled)
+        {
+            await RecordLoginAsync(user, email, false, "MFA code required", ip, userAgent, ct);
+            return Ok(new { requiresMfa = true, mfaToken = tokenService.CreateMfaToken(user) });
+        }
+
         user.LastLoginAtUtc = DateTime.UtcNow;
         await userManager.UpdateAsync(user);
-
-        var roles = await userManager.GetRolesAsync(user);
-        var accessToken = tokenService.CreateAccessToken(user, roles);
-        var refreshToken = await IssueRefreshTokenAsync(user, ip, userAgent, ct);
 
         await RecordLoginAsync(user, email, true, null, ip, userAgent, ct);
         await WriteAuditAsync("LOGIN", user, ct);
 
+        return Ok(await IssueSessionAsync(user, ip, userAgent, ct));
+    }
+
+    /// <summary>Second step of sign-in: verifies the authenticator code and issues the session.</summary>
+    [HttpPost("mfa/verify")]
+    [AllowAnonymous]
+    [EnableRateLimiting("auth")]
+    public async Task<IActionResult> VerifyMfa(MfaVerifyInput input, CancellationToken ct)
+    {
+        var userId = ValidateMfaToken(input.MfaToken);
+        if (userId is null)
+            return Unauthorized(new { message = "Sign-in expired. Enter your email and password again." });
+
+        var user = await userManager.FindByIdAsync(userId.Value.ToString());
+        if (user is null || user.IsDeleted || !user.IsActive) return Unauthorized(new { message = "User is no longer active." });
+
+        var ip = HttpContext.Connection.RemoteIpAddress?.ToString();
+        var userAgent = Request.Headers.UserAgent.ToString();
+
+        if (!user.MfaEnabled || !Totp.Verify(user.MfaSecret ?? string.Empty, input.Code))
+        {
+            await RecordLoginAsync(user, user.Email ?? string.Empty, false, "Invalid MFA code", ip, userAgent, ct);
+            return Unauthorized(new { message = "Invalid authentication code." });
+        }
+
+        user.LastLoginAtUtc = DateTime.UtcNow;
+        await userManager.UpdateAsync(user);
+        await RecordLoginAsync(user, user.Email ?? string.Empty, true, null, ip, userAgent, ct);
+        await WriteAuditAsync("LOGIN", user, ct);
+
+        return Ok(await IssueSessionAsync(user, ip, userAgent, ct));
+    }
+
+    /// <summary>Starts authenticator enrolment for the signed-in user (returns a secret and otpauth URI).</summary>
+    [HttpPost("mfa/setup")]
+    [Authorize]
+    public async Task<IActionResult> MfaSetup(CancellationToken ct)
+    {
+        if (tenant.UserId is null) return Unauthorized();
+        var user = await userManager.FindByIdAsync(tenant.UserId.Value.ToString());
+        if (user is null) return Unauthorized();
+        if (user.MfaEnabled) return Conflict(new { message = "MFA is already enabled. Disable it first to enrol again." });
+
+        user.MfaSecret = Totp.GenerateSecret();
+        await userManager.UpdateAsync(user);
+        await WriteAuditAsync("MFA_SETUP_STARTED", user, ct);
+
         return Ok(new
         {
-            accessToken,
-            expiresAtUtc = DateTime.UtcNow.AddMinutes(tokenService.AccessTokenMinutes),
-            refreshToken,
-            user = await BuildProfileAsync(user, roles, ct)
+            secret = user.MfaSecret,
+            otpauthUri = Totp.BuildUri("ProjectFlow", user.Email ?? user.UserName ?? "user", user.MfaSecret)
         });
+    }
+
+    [HttpPost("mfa/enable")]
+    [Authorize]
+    public async Task<IActionResult> MfaEnable(MfaCodeInput input, CancellationToken ct)
+    {
+        if (tenant.UserId is null) return Unauthorized();
+        var user = await userManager.FindByIdAsync(tenant.UserId.Value.ToString());
+        if (user is null) return Unauthorized();
+        if (user.MfaEnabled) return Conflict(new { message = "MFA is already enabled." });
+        if (string.IsNullOrWhiteSpace(user.MfaSecret))
+            return BadRequest(new { message = "Start the setup first to get a secret." });
+
+        if (!Totp.Verify(user.MfaSecret, input.Code))
+            return BadRequest(new { message = "Invalid authentication code. Check the code in your authenticator app and try again." });
+
+        user.MfaEnabled = true;
+        user.MfaEnabledAtUtc = DateTime.UtcNow;
+        await userManager.UpdateAsync(user);
+        await WriteAuditAsync("MFA_ENABLED", user, ct);
+
+        return Ok(new { mfaEnabled = true });
+    }
+
+    [HttpPost("mfa/disable")]
+    [Authorize]
+    public async Task<IActionResult> MfaDisable(MfaCodeInput input, CancellationToken ct)
+    {
+        if (tenant.UserId is null) return Unauthorized();
+        var user = await userManager.FindByIdAsync(tenant.UserId.Value.ToString());
+        if (user is null) return Unauthorized();
+        if (!user.MfaEnabled) return BadRequest(new { message = "MFA is not enabled." });
+        if (!Totp.Verify(user.MfaSecret ?? string.Empty, input.Code))
+            return BadRequest(new { message = "Invalid authentication code." });
+
+        user.MfaEnabled = false;
+        user.MfaSecret = null;
+        user.MfaEnabledAtUtc = null;
+        await userManager.UpdateAsync(user);
+        await WriteAuditAsync("MFA_DISABLED", user, ct);
+
+        return Ok(new { mfaEnabled = false });
     }
 
     [HttpPost("refresh")]
@@ -213,8 +309,55 @@ public class AuthController(
             branchId = user.BranchId,
             departmentId = user.DepartmentId,
             roles,
-            permissions
+            permissions,
+            mfaEnabled = user.MfaEnabled,
+            mfaRequired = roles.Contains("SuperAdmin") && !user.MfaEnabled
         };
+    }
+
+    private async Task<object> IssueSessionAsync(ApplicationUser user, string? ip, string? userAgent, CancellationToken ct)
+    {
+        var roles = await userManager.GetRolesAsync(user);
+        var accessToken = tokenService.CreateAccessToken(user, roles);
+        var refreshToken = await IssueRefreshTokenAsync(user, ip, userAgent, ct);
+
+        return new
+        {
+            accessToken,
+            expiresAtUtc = DateTime.UtcNow.AddMinutes(tokenService.AccessTokenMinutes),
+            refreshToken,
+            user = await BuildProfileAsync(user, roles, ct)
+        };
+    }
+
+    /// <summary>Validates the short-lived MFA token (separate audience, so it can never call the API).</summary>
+    private Guid? ValidateMfaToken(string? token)
+    {
+        if (string.IsNullOrWhiteSpace(token)) return null;
+        var key = config["Jwt:SigningKey"];
+        if (string.IsNullOrEmpty(key)) return null;
+
+        var handler = new JwtSecurityTokenHandler { MapInboundClaims = false };
+        try
+        {
+            var principal = handler.ValidateToken(token, new TokenValidationParameters
+            {
+                ValidateIssuer = true,
+                ValidIssuer = config["Jwt:Issuer"],
+                ValidateAudience = true,
+                ValidAudience = TokenService.MfaAudience,
+                ValidateLifetime = true,
+                ValidateIssuerSigningKey = true,
+                IssuerSigningKey = new SymmetricSecurityKey(Encoding.UTF8.GetBytes(key)),
+                ClockSkew = TimeSpan.FromSeconds(30)
+            }, out _);
+
+            return Guid.TryParse(principal.FindFirst(JwtClaims.UserId)?.Value, out var id) ? id : null;
+        }
+        catch
+        {
+            return null;
+        }
     }
 
     private async Task<string> IssueRefreshTokenAsync(ApplicationUser user, string? ip, string? userAgent, CancellationToken ct)

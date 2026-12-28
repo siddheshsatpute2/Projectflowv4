@@ -86,6 +86,7 @@ export function errorMessage(error: unknown, fallback = 'Something went wrong.')
 export type Profile = {
   id: string; email: string; fullName: string; tenantId: string | null; tenantName: string | null;
   branchId: string | null; departmentId: string | null; roles: string[]; permissions: string[];
+  mfaEnabled: boolean; mfaRequired: boolean;
 };
 
 export type Paged<T> = { items: T[]; total: number; page: number; pageSize: number };

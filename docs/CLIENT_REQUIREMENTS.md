@@ -85,6 +85,7 @@ Status values: **Done** (built and wired), **Partial** (some of it exists), **To
 | Requirement | Status |
 |---|---|
 | Multi-tenant (company isolation) | Done — `Company` + global query filters |
+| Admin hierarchy: Super Admin / Company Admin / Department Admin / Employee | Done — `docs/ADMIN_STRUCTURE.md` |
 | Deployment model | Documented in `README.md` (API host, SQL Server, GitHub Pages frontend) — Done |
 
 ---
