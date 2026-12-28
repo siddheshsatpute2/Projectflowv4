@@ -1,6 +1,9 @@
 import axios, { AxiosError, type InternalAxiosRequestConfig } from 'axios';
 
-export const API_BASE: string = (import.meta.env.VITE_API_BASE_URL as string | undefined) ?? 'http://localhost:5080';
+// An empty VITE_API_BASE_URL (the variable is unset in CI) must fall back to the local API —
+// otherwise axios uses '' and posts to the static host, which answers 405 Method Not Allowed.
+const configuredBase = (import.meta.env.VITE_API_BASE_URL as string | undefined)?.trim();
+export const API_BASE: string = configuredBase ? configuredBase.replace(/\/$/, '') : 'http://localhost:5080';
 
 export const api = axios.create({ baseURL: API_BASE });
 

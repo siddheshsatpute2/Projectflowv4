@@ -105,6 +105,18 @@ builder.Services.AddRateLimiter(options =>
 
 var app = builder.Build();
 
+// `dotnet run -- --dump-schema` writes schema.sql (the exact EF Core model, Identity tables included) and exits.
+if (args.Contains("--dump-schema"))
+{
+    using var schemaScope = app.Services.CreateScope();
+    var schemaDb = schemaScope.ServiceProvider.GetRequiredService<ProjectFlowDbContext>();
+    var script = schemaDb.Database.GenerateCreateScript();
+    var outputPath = Path.Combine(Directory.GetCurrentDirectory(), "schema.sql");
+    await File.WriteAllTextAsync(outputPath, script);
+    Console.WriteLine($"Schema written to {outputPath}");
+    return;
+}
+
 // Behind a reverse proxy (nginx, IIS, Docker) the client IP and scheme arrive in X-Forwarded-* headers.
 app.UseForwardedHeaders(new ForwardedHeadersOptions
 {
