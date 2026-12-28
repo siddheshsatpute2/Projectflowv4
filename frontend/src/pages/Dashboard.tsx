@@ -2,6 +2,7 @@ import { useQuery } from '@tanstack/react-query';
 import { Alert, Box, Card, CardContent, Grid, Stack, Typography } from '@mui/material';
 import { Bar, BarChart, Cell, Legend, Pie, PieChart, ResponsiveContainer, Tooltip, XAxis, YAxis } from 'recharts';
 import { api, errorMessage } from '../api';
+import { useAuth } from '../auth';
 
 type Kpis = Record<string, number>;
 type ChartPoint = { label: string; value: number };
@@ -33,19 +34,35 @@ const LABELS: Record<string, string> = {
   suspendedCompanies: 'Suspended companies', totalUsers: 'Users'
 };
 
+const KPI_ICON: Record<string, string> = {
+  totalProjects: '📁', activeProjects: '🚀', completedProjects: '✅', delayedProjects: '⏰', pendingApprovals: '⏳',
+  employees: '👥', customers: '🏢', lowStockItems: '📦', billedAmount: '💰', collectedAmount: '💵',
+  outstandingAmount: '🧾', myOpenTasks: '📋', myCompletedTasks: '☑️', totalSuperAdmins: '🛡️', totalCompanies: '🏭',
+  activeCompanies: '🏭', activeUsers: '🟢', inactiveUsers: '⚪', totalAdmins: '👤', totalCustomers: '🏢',
+  securityAlerts: '⚠️', suspendedCompanies: '⛔', totalUsers: '👥'
+};
+
 function KpiGrid({ kpis }: { kpis: Kpis }) {
   return (
     <Grid container spacing={2}>
-      {Object.entries(kpis).map(([key, value]) => (
+      {Object.entries(kpis).map(([key, value], index) => (
         <Grid key={key} size={{ xs: 6, md: 3 }}>
-          <Card variant="outlined">
-            <CardContent>
-              <Typography variant="caption" color="text.secondary">{LABELS[key] ?? key}</Typography>
-              <Typography variant="h5" fontWeight={800}>
-                {typeof value === 'number' && (key.includes('Amount') || key.includes('billed') || key.includes('collected') || key.includes('outstanding'))
-                  ? value.toLocaleString('en-IN')
-                  : value}
-              </Typography>
+          <Card sx={{ height: '100%', '&:hover': { transform: 'translateY(-2px)' } }}>
+            <CardContent sx={{ display: 'flex', alignItems: 'center', gap: 1.5, py: 2 }}>
+              <Box sx={{
+                width: 44, height: 44, borderRadius: 2.5, display: 'grid', placeItems: 'center', fontSize: 20, flexShrink: 0,
+                background: `${COLORS[index % COLORS.length]}1A`
+              }}>
+                {KPI_ICON[key] ?? '📊'}
+              </Box>
+              <Box sx={{ minWidth: 0 }}>
+                <Typography variant="caption" color="text.secondary" noWrap>{LABELS[key] ?? key}</Typography>
+                <Typography variant="h5" fontWeight={800} lineHeight={1.15}>
+                  {typeof value === 'number' && (key.includes('Amount') || key.includes('billed') || key.includes('collected') || key.includes('outstanding'))
+                    ? value.toLocaleString('en-IN')
+                    : value}
+                </Typography>
+              </Box>
             </CardContent>
           </Card>
         </Grid>
@@ -94,6 +111,11 @@ function BarCard({ title, data }: { title: string; data: ChartPoint[] }) {
 }
 
 export default function Dashboard() {
+  const { profile } = useAuth();
+  const hour = new Date().getHours();
+  const greeting = hour < 12 ? 'Good morning' : hour < 17 ? 'Good afternoon' : 'Good evening';
+  const firstName = profile?.fullName?.split(' ')[0] ?? 'there';
+
   const query = useQuery({
     queryKey: ['dashboard'],
     queryFn: async () => (await api.get<DashboardData>('/api/dashboard')).data
@@ -107,8 +129,8 @@ export default function Dashboard() {
   return (
     <Stack spacing={2}>
       <Box>
-        <Typography variant="h4" fontWeight={800}>Operations overview</Typography>
-        <Typography color="text.secondary">{data.scope} dashboard — live figures from the database</Typography>
+        <Typography variant="h4">{greeting}, {firstName} 👋</Typography>
+        <Typography color="text.secondary">{data.scope} dashboard — live figures from your database</Typography>
       </Box>
 
       <KpiGrid kpis={data.kpis} />

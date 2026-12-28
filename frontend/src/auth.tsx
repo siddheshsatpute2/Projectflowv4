@@ -18,6 +18,12 @@ type AuthState = {
 
 const AuthContext = createContext<AuthState | null>(null);
 
+/** The signed-in user id — used to keep per-user preferences (theme, sidebar) apart. */
+function rememberUser(id: string | null) {
+  if (id) localStorage.setItem('pf_uid', id); else localStorage.removeItem('pf_uid');
+  window.dispatchEvent(new Event('pf:user-changed'));
+}
+
 export function AuthProvider({ children }: { children: ReactNode }) {
   const [profile, setProfile] = useState<Profile | null>(null);
   const [loading, setLoading] = useState(true);
@@ -26,7 +32,7 @@ export function AuthProvider({ children }: { children: ReactNode }) {
   // Restore the session on page load (uses the stored refresh token through the axios interceptor).
   useEffect(() => {
     api.get<Profile>('/api/auth/me')
-      .then((response) => setProfile(response.data))
+      .then((response) => { rememberUser(response.data.id); setProfile(response.data); })
       .catch(() => setProfile(null))
       .finally(() => setLoading(false));
   }, []);
@@ -49,6 +55,7 @@ export function AuthProvider({ children }: { children: ReactNode }) {
 
     setTokens(data.accessToken, data.refreshToken, remember);
     setSessionExpired(false);
+    rememberUser((data.user as Profile).id);
     setProfile(data.user as Profile);
     return { requiresMfa: false };
   }, []);
@@ -57,6 +64,7 @@ export function AuthProvider({ children }: { children: ReactNode }) {
     const { data } = await api.post('/api/auth/mfa/verify', { mfaToken, code });
     setTokens(data.accessToken, data.refreshToken, remember);
     setSessionExpired(false);
+    rememberUser((data.user as Profile).id);
     setProfile(data.user as Profile);
   }, []);
 
@@ -73,6 +81,7 @@ export function AuthProvider({ children }: { children: ReactNode }) {
     }
     clearTokens();
     setSessionExpired(false);
+    rememberUser(null);
     setProfile(null);
   }, []);
 
