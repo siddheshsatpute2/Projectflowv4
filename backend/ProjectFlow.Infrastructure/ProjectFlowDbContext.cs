@@ -49,6 +49,7 @@ public class ProjectFlowDbContext : IdentityDbContext<ApplicationUser, Applicati
     public DbSet<RequestForQuotation> RequestForQuotations => Set<RequestForQuotation>();
     public DbSet<SupplierQuotation> SupplierQuotations => Set<SupplierQuotation>();
     public DbSet<GoodsReceiptNote> GoodsReceiptNotes => Set<GoodsReceiptNote>();
+    public DbSet<SystemSetting> SystemSettings => Set<SystemSetting>();
     public DbSet<AuditLog> AuditLogs => Set<AuditLog>();
     public DbSet<ProjectPlan> ProjectPlans => Set<ProjectPlan>();
     public DbSet<PurchaseOrderLine> PurchaseOrderLines => Set<PurchaseOrderLine>();
@@ -316,6 +317,15 @@ public class ProjectFlowDbContext : IdentityDbContext<ApplicationUser, Applicati
             e.HasKey(x => x.Id);
             e.Property(x => x.InspectionNumber).HasMaxLength(60).IsRequired();
             e.HasIndex(x => new { x.TenantId, x.InspectionNumber }).IsUnique();
+            e.HasQueryFilter(x => x.TenantId == _tenantId);
+        });
+
+        b.Entity<SystemSetting>(e =>
+        {
+            e.ToTable("SystemSettings");
+            e.HasKey(x => x.Id);
+            e.Property(x => x.Key).HasMaxLength(100).IsRequired();
+            e.HasIndex(x => new { x.TenantId, x.Key }).IsUnique();
             e.HasQueryFilter(x => x.TenantId == _tenantId);
         });
 

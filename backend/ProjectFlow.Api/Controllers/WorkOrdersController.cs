@@ -13,7 +13,7 @@ namespace ProjectFlow.Api.Controllers;
 /// </summary>
 [ApiController]
 [Route("api/work-orders")]
-public class WorkOrdersController(ProjectFlowDbContext db, ITenantContext tenant, IAuditWriter audit) : ControllerBase
+public class WorkOrdersController(ProjectFlowDbContext db, ITenantContext tenant, IAuditWriter audit, SettingsService settings) : ControllerBase
 {
     public record WorkOrderInput(
         Guid ProjectId, string Product, decimal Quantity, Guid? DepartmentId, Guid? SupervisorId,
@@ -68,10 +68,11 @@ public class WorkOrdersController(ProjectFlowDbContext db, ITenantContext tenant
         if (string.IsNullOrWhiteSpace(input.Product)) return BadRequest(new { message = "Product is required." });
         if (input.Quantity <= 0) return BadRequest(new { message = "Quantity must be greater than zero." });
 
+        var prefix = await settings.GetAsync(tenant.TenantId, "Numbering.WorkOrder", "WO", ct);
         var count = await db.WorkOrders.IgnoreQueryFilters().CountAsync(w => w.TenantId == tenant.TenantId, ct);
-        var number = $"WO-{count + 1:0000}";
+        var number = $"{prefix}-{count + 1:0000}";
         while (await db.WorkOrders.IgnoreQueryFilters().AnyAsync(w => w.TenantId == tenant.TenantId && w.Number == number, ct))
-            number = $"WO-{++count + 1:0000}";
+            number = $"{prefix}-{++count + 1:0000}";
 
         var order = new WorkOrder
         {

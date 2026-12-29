@@ -10,7 +10,7 @@ namespace ProjectFlow.Api.Controllers;
 /// <summary>Quality management: inspection records (incoming / in-process / final) and NCRs with corrective actions.</summary>
 [ApiController]
 [Route("api/quality")]
-public class QualityController(ProjectFlowDbContext db, ITenantContext tenant, IAuditWriter audit) : ControllerBase
+public class QualityController(ProjectFlowDbContext db, ITenantContext tenant, IAuditWriter audit, SettingsService settings) : ControllerBase
 {
     public record InspectionInput(
         Guid ProjectId, Guid? ProjectStageId, Guid? WorkOrderId, string? InspectionStage, DateTime? InspectionDate,
@@ -193,14 +193,16 @@ public class QualityController(ProjectFlowDbContext db, ITenantContext tenant, I
         return Ok(new { ncr.Id, ncr.Status });
     }
 
-    private async Task<string> NextNumberAsync(string prefix, CancellationToken ct)
+    private async Task<string> NextNumberAsync(string kind, CancellationToken ct)
     {
-        if (prefix == "QI")
+        if (kind == "QI")
         {
+            var prefix = await settings.GetAsync(tenant.TenantId, "Numbering.Inspection", "QI", ct);
             var count = await db.QualityInspections.IgnoreQueryFilters().CountAsync(i => i.TenantId == tenant.TenantId, ct);
-            return $"QI-{count + 1:0000}";
+            return $"{prefix}-{count + 1:0000}";
         }
+        var ncrPrefix = await settings.GetAsync(tenant.TenantId, "Numbering.Ncr", "NCR", ct);
         var ncrCount = await db.NonConformances.IgnoreQueryFilters().CountAsync(n => n.TenantId == tenant.TenantId, ct);
-        return $"NCR-{ncrCount + 1:0000}";
+        return $"{ncrPrefix}-{ncrCount + 1:0000}";
     }
 }

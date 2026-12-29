@@ -136,7 +136,7 @@ UI/UX: theme system (5 presets, light/dark/system, density, per user), collapsib
 
 ## 18. Notifications — ⚠️ in-app notifications built; email, preferences, escalations to build
 
-## 19. System administration & deployment — ⚠️ audit trail, backups, health checks, CI/CD built; settings (company profile, numbering, statuses, approval workflows) to build
+## 19. System administration & deployment — ⚠️ audit trail, backups, health checks, CI/CD and tenant settings (numbering prefixes, currency, fiscal year start, payment terms) built; configurable statuses and approval workflow settings to build
 
 ## Navigation (target)
 

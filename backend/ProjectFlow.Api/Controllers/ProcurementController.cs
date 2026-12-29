@@ -10,7 +10,7 @@ namespace ProjectFlow.Api.Controllers;
 /// <summary>Procurement: requisition → RFQ → vendor quotations (award) → goods receipt note.</summary>
 [ApiController]
 [Route("api/procurement")]
-public class ProcurementController(ProjectFlowDbContext db, ITenantContext tenant, IAuditWriter audit) : ControllerBase
+public class ProcurementController(ProjectFlowDbContext db, ITenantContext tenant, IAuditWriter audit, SettingsService settings) : ControllerBase
 {
     public record RequisitionInput(Guid ProjectId, DateTime? RequiredByDate, string? Remarks);
     public record RequisitionLineInput(string ItemCode, string Description, decimal Quantity, string? Unit, decimal EstimatedPrice);
@@ -337,18 +337,21 @@ public class ProcurementController(ProjectFlowDbContext db, ITenantContext tenan
         {
             case "PR":
             {
+                var prefix = await settings.GetAsync(tenantId, "Numbering.Requisition", "PR", ct);
                 var count = await db.PurchaseRequisitions.IgnoreQueryFilters().CountAsync(r => r.TenantId == tenantId, ct);
-                return $"PR-{count + 1:0000}";
+                return $"{prefix}-{count + 1:0000}";
             }
             case "RFQ":
             {
+                var prefix = await settings.GetAsync(tenantId, "Numbering.Rfq", "RFQ", ct);
                 var count = await db.RequestForQuotations.IgnoreQueryFilters().CountAsync(r => r.TenantId == tenantId, ct);
-                return $"RFQ-{count + 1:0000}";
+                return $"{prefix}-{count + 1:0000}";
             }
             default:
             {
+                var prefix = await settings.GetAsync(tenantId, "Numbering.Grn", "GRN", ct);
                 var count = await db.GoodsReceiptNotes.IgnoreQueryFilters().CountAsync(g => g.TenantId == tenantId, ct);
-                return $"GRN-{count + 1:0000}";
+                return $"{prefix}-{count + 1:0000}";
             }
         }
     }

@@ -12,6 +12,7 @@ import Production from './pages/Production';
 import Quality from './pages/Quality';
 import Procurement from './pages/Procurement';
 import Reports from './pages/Reports';
+import Settings from './pages/Settings';
 import PurchaseOrders from './pages/PurchaseOrders';
 import Projects from './pages/Projects';
 import ProjectDetail from './pages/ProjectDetail';
@@ -64,6 +65,7 @@ const NAV: NavItem[] = [
   { to: '/admin/users', label: 'Employees', permission: 'Users.View', icon: '☻', group: 'System Administration' },
   { to: '/sessions', label: 'Login & Sessions', permission: '', icon: '⏱', group: 'System Administration', superAdminOnly: true },
   { to: '/audit-logs', label: 'Audit Logs', permission: 'Audit.View', icon: '◎', group: 'System Administration' },
+  { to: '/settings', label: 'System Settings', permission: 'Settings.View', icon: '⚙', group: 'System Administration' },
   { to: '/security', label: 'Security', permission: '', icon: '⚿', group: 'System Administration' }
 ];
 
@@ -397,6 +399,7 @@ export default function App() {
               <Route path="/quality" element={<Quality />} />
               <Route path="/procurement" element={<Procurement />} />
               <Route path="/reports" element={<Reports />} />
+              <Route path="/settings" element={<Settings />} />
               <Route path="/purchase-orders" element={<PurchaseOrders />} />
               <Route path="/projects" element={<Projects />} />
               <Route path="/projects/:id" element={<ProjectDetail />} />
