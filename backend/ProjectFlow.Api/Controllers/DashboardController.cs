@@ -7,7 +7,7 @@ namespace ProjectFlow.Api.Controllers;
 
 [ApiController]
 [Route("api/dashboard")]
-public class DashboardController(ProjectFlowDbContext db, ITenantContext tenant) : ControllerBase
+public class DashboardController(ProjectFlowDbContext db, ITenantContext tenant, IPermissionService permissions) : ControllerBase
 {
     [HttpGet]
     public async Task<IActionResult> Get(CancellationToken ct)
@@ -29,6 +29,7 @@ public class DashboardController(ProjectFlowDbContext db, ITenantContext tenant)
         var today = DateTime.UtcNow;
 
         var myTasks = await db.Tasks.AsNoTracking().Where(t => t.AssigneeId == tenant.UserId).ToListAsync(ct);
+        var personaResult = await BuildPersonaAsync(ct);
 
         return Ok(new
         {
@@ -79,8 +80,100 @@ public class DashboardController(ProjectFlowDbContext db, ITenantContext tenant)
                 .OrderByDescending(a => a.TimestampUtc).Take(10)
                 .Select(a => new { a.Id, a.ActionType, a.EntityName, a.EntityId, a.Username, a.TimestampUtc })
                 .ToListAsync(ct),
-            myTasks = myTasks.OrderBy(t => t.DueDate).Take(10).Select(t => new { t.Id, t.Title, t.Status, t.ProgressPercent, t.DueDate }).ToList()
+            myTasks = myTasks.OrderBy(t => t.DueDate).Take(10).Select(t => new { t.Id, t.Title, t.Status, t.ProgressPercent, t.DueDate }).ToList(),
+            persona = personaResult.Persona,
+            personaTitle = personaResult.Title,
+            personaKpis = personaResult.Kpis
         });
+    }
+
+    public record PersonaKpi(string Label, string Value);
+
+    /// <summary>Role-specific workspace: which dashboard a user sees, based on the role and permissions.</summary>
+    private async Task<(string Persona, string Title, List<PersonaKpi> Kpis)> BuildPersonaAsync(CancellationToken ct)
+    {
+        var persona = User.IsInRole("CompanyAdmin") || User.IsInRole("BranchAdmin") || User.IsInRole("DepartmentAdmin")
+            ? "Admin"
+            : await permissions.HasPermissionAsync("Procurement.Approve", ct) || await permissions.HasPermissionAsync("Procurement.Create", ct)
+              || await permissions.HasPermissionAsync("PurchaseOrders.Approve", ct) ? "Purchase"
+            : await permissions.HasPermissionAsync("Production.Create", ct) || await permissions.HasPermissionAsync("Production.Edit", ct) ? "Production"
+            : await permissions.HasPermissionAsync("Quality.Approve", ct) || await permissions.HasPermissionAsync("Quality.Edit", ct) ? "Quality"
+            : await permissions.HasPermissionAsync("Inventory.Manage", ct) || await permissions.HasPermissionAsync("Inventory.Edit", ct) ? "Inventory"
+            : await permissions.HasPermissionAsync("Invoices.Create", ct) || await permissions.HasPermissionAsync("Invoices.Edit", ct) ? "Finance"
+            : await permissions.HasPermissionAsync("Projects.Edit", ct) || await permissions.HasPermissionAsync("Projects.Assign", ct) ? "Project"
+            : "Employee";
+
+        var kpis = new List<PersonaKpi>();
+        switch (persona)
+        {
+            case "Purchase":
+            {
+                kpis.Add(new("POs pending approval", (await db.PurchaseOrders.AsNoTracking().CountAsync(p => p.ApprovalStatus == "PendingApproval", ct)).ToString()));
+                kpis.Add(new("Approved PO value", (await db.PurchaseOrders.AsNoTracking().Where(p => p.ApprovalStatus == "Approved").SumAsync(p => p.Value, ct)).ToString("N0")));
+                kpis.Add(new("Open RFQs", (await db.RequestForQuotations.AsNoTracking().CountAsync(r => r.Status == "Open", ct)).ToString()));
+                kpis.Add(new("Requisitions awaiting approval", (await db.PurchaseRequisitions.AsNoTracking().CountAsync(r => r.Status == "Submitted", ct)).ToString()));
+                break;
+            }
+            case "Production":
+            {
+                kpis.Add(new("Work orders in progress", (await db.WorkOrders.AsNoTracking().CountAsync(w => w.Status == "InProgress", ct)).ToString()));
+                kpis.Add(new("Paused work orders", (await db.WorkOrders.AsNoTracking().CountAsync(w => w.Status == "Paused", ct)).ToString()));
+                kpis.Add(new("Completed work orders", (await db.WorkOrders.AsNoTracking().CountAsync(w => w.Status == "Completed", ct)).ToString()));
+                kpis.Add(new("Downtime (minutes)", (await db.WorkOrderOperations.AsNoTracking().SumAsync(o => o.DowntimeMinutes, ct)).ToString()));
+                break;
+            }
+            case "Quality":
+            {
+                kpis.Add(new("Inspections pending", (await db.QualityInspections.AsNoTracking().CountAsync(i => i.Result == "Pending", ct)).ToString()));
+                kpis.Add(new("Inspections failed", (await db.QualityInspections.AsNoTracking().CountAsync(i => i.Result == "Failed", ct)).ToString()));
+                kpis.Add(new("Open NCRs", (await db.NonConformances.AsNoTracking().CountAsync(n => n.Status != "Closed", ct)).ToString()));
+                break;
+            }
+            case "Inventory":
+            {
+                kpis.Add(new("Materials", (await db.Materials.AsNoTracking().CountAsync(ct)).ToString()));
+                kpis.Add(new("Low stock items", (await db.Materials.AsNoTracking().CountAsync(m => m.AvailableQuantity <= m.MinimumStock, ct)).ToString()));
+                kpis.Add(new("Total stock quantity", (await db.Materials.AsNoTracking().SumAsync(m => m.AvailableQuantity, ct)).ToString("N2")));
+                break;
+            }
+            case "Finance":
+            {
+                kpis.Add(new("Billed", (await db.Invoices.AsNoTracking().SumAsync(i => i.TotalAmount, ct)).ToString("N0")));
+                kpis.Add(new("Collected", (await db.Invoices.AsNoTracking().SumAsync(i => i.AmountPaid, ct)).ToString("N0")));
+                kpis.Add(new("Outstanding", (await db.Invoices.AsNoTracking().SumAsync(i => i.TotalAmount - i.AmountPaid, ct)).ToString("N0")));
+                kpis.Add(new("Overdue invoices", (await db.Invoices.AsNoTracking().CountAsync(i => i.PaymentStatus == "Overdue", ct)).ToString()));
+                break;
+            }
+            case "Project":
+            {
+                var today = DateTime.UtcNow;
+                kpis.Add(new("Active projects", (await db.Projects.AsNoTracking().CountAsync(p => p.Status == "InProgress", ct)).ToString()));
+                kpis.Add(new("Delayed projects", (await db.Projects.AsNoTracking().CountAsync(p => p.ExpectedCompletionDate < today && p.Status != "Completed" && p.Status != "Cancelled", ct)).ToString()));
+                kpis.Add(new("Average progress %", (await db.Projects.AsNoTracking().AverageAsync(p => (double)p.ProgressPercent, ct)).ToString("0.0")));
+                kpis.Add(new("My open tasks", (await db.Tasks.AsNoTracking().CountAsync(t => t.AssigneeId == tenant.UserId && (t.Status == "Open" || t.Status == "InProgress"), ct)).ToString()));
+                break;
+            }
+            default:
+            {
+                kpis.Add(new("My open tasks", (await db.Tasks.AsNoTracking().CountAsync(t => t.AssigneeId == tenant.UserId && (t.Status == "Open" || t.Status == "InProgress"), ct)).ToString()));
+                kpis.Add(new("My completed tasks", (await db.Tasks.AsNoTracking().CountAsync(t => t.AssigneeId == tenant.UserId && t.Status == "Done", ct)).ToString()));
+                break;
+            }
+        }
+
+        var title = persona switch
+        {
+            "Admin" => "Administrator workspace",
+            "Purchase" => "Purchase workspace",
+            "Production" => "Production workspace",
+            "Quality" => "Quality workspace",
+            "Inventory" => "Inventory workspace",
+            "Finance" => "Finance workspace",
+            "Project" => "Project workspace",
+            _ => "My workspace"
+        };
+
+        return (persona, title, kpis);
     }
 
     private async Task<object> PlatformAsync(CancellationToken ct)

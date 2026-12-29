@@ -3,6 +3,7 @@ import { Alert, Box, Card, CardContent, Grid, Stack, Typography } from '@mui/mat
 import { Bar, BarChart, Cell, Legend, Pie, PieChart, ResponsiveContainer, Tooltip, XAxis, YAxis } from 'recharts';
 import { api, errorMessage } from '../api';
 import { useAuth } from '../auth';
+import StatCard from '../components/ui/StatCard';
 
 type Kpis = Record<string, number>;
 type ChartPoint = { label: string; value: number };
@@ -19,6 +20,9 @@ type DashboardData = {
   recentActivity?: { id: number; actionType: string; entityName: string; username?: string | null; timestampUtc: string }[];
   myTasks?: { id: string; title: string; status: string; progressPercent: number; dueDate?: string | null }[];
   recentLogins?: { username: string; success: boolean; timestampUtc: string }[];
+  persona?: string;
+  personaTitle?: string;
+  personaKpis?: { label: string; value: string }[];
 };
 
 const COLORS = ['#173b67', '#0f766e', '#b45309', '#b91c1c', '#6d28d9', '#0369a1'];
@@ -132,6 +136,19 @@ export default function Dashboard() {
         <Typography variant="h4">{greeting}, {firstName} 👋</Typography>
         <Typography color="text.secondary">{data.scope} dashboard — live figures from your database</Typography>
       </Box>
+
+      {data.personaKpis && data.personaKpis.length > 0 && (
+        <Box>
+          <Typography variant="subtitle1" fontWeight={700} mb={1}>{data.personaTitle}</Typography>
+          <Grid container spacing={2}>
+            {data.personaKpis.map((kpi) => (
+              <Grid key={kpi.label} size={{ xs: 6, md: 3 }}>
+                <StatCard label={kpi.label} value={kpi.value} />
+              </Grid>
+            ))}
+          </Grid>
+        </Box>
+      )}
 
       <KpiGrid kpis={data.kpis} />
 
