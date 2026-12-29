@@ -16,6 +16,7 @@ public static class PermissionCatalogue
         new("Vendors",     ["View", "Create", "Edit", "Delete", "Approve"]),
         new("Engineering", ["View", "Create", "Edit", "Approve", "Reject"]),
         new("Production",  ["View", "Create", "Edit", "Delete"]),
+        new("Procurement", ["View", "Create", "Edit", "Approve", "Reject"]),
         new("PurchaseOrders", ["View", "Create", "Edit", "Delete", "Approve", "Reject", "Export"]),
         new("Projects",    ["View", "Create", "Edit", "Delete", "Approve", "Assign", "Export"]),
         new("Workflow",    ["View", "Create", "Edit", "Delete", "Approve", "Reject"]),
@@ -57,6 +58,7 @@ public static class PermissionCatalogue
         "Vendors.View", "Vendors.Create", "Vendors.Edit",
         "Engineering.View", "Engineering.Create", "Engineering.Edit",
         "Production.View", "Production.Create", "Production.Edit",
+        "Procurement.View", "Procurement.Create", "Procurement.Edit",
         "PurchaseOrders.View", "PurchaseOrders.Create", "PurchaseOrders.Edit",
         "Projects.View", "Projects.Create", "Projects.Edit", "Projects.Assign",
         "Workflow.View", "Workflow.Edit", "Workflow.Approve", "Workflow.Reject",
@@ -78,6 +80,7 @@ public static class PermissionCatalogue
         "Departments.View", "Users.View", "Customers.View", "Vendors.View",
         "Engineering.View", "Engineering.Create", "Engineering.Edit", "Engineering.Approve", "Engineering.Reject",
         "Production.View", "Production.Create", "Production.Edit",
+        "Procurement.View", "Procurement.Create", "Procurement.Edit",
         "PurchaseOrders.View", "Projects.View", "Projects.Edit",
         "Workflow.View", "Workflow.Edit", "Workflow.Approve", "Workflow.Reject",
         "Tasks.View", "Tasks.Create", "Tasks.Edit", "Tasks.Assign",
@@ -90,7 +93,7 @@ public static class PermissionCatalogue
 
     private static readonly HashSet<string> AllowedForEmployee =
     [
-        "Customers.View", "Vendors.View", "Engineering.View", "Production.View", "Projects.View", "Workflow.View", "Tasks.View", "Tasks.Edit",
+        "Customers.View", "Vendors.View", "Engineering.View", "Production.View", "Procurement.View", "Projects.View", "Workflow.View", "Tasks.View", "Tasks.Edit",
         "Inventory.View", "Quality.View", "Quality.Create", "Documents.View", "Documents.Create"
     ];
 }

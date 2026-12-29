@@ -126,7 +126,7 @@ UI/UX: theme system (5 presets, light/dark/system, density, per user), collapsib
 
 ## 13. Inventory & warehouse — ⚠️ materials + stock ledger built; warehouses, racks, batches, transfers, audits to build
 
-## 14. Procurement — ❌ (requisition → RFQ → comparison → supplier PO → GRN → invoice)
+## 14. Procurement — ⚠️ requisitions (lines, submit, approve/reject), RFQs with vendor quotations and award, goods receipt notes built; supplier PO conversion and supplier invoice to build
 
 ## 15. Planning & scheduling — ⚠️ project plan (assigned to, target date, weightage, hours, critical %, lock) built; schedules, machine/employee allocation, capacity, bottlenecks to build
 

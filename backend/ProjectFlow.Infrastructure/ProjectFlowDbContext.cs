@@ -44,6 +44,11 @@ public class ProjectFlowDbContext : IdentityDbContext<ApplicationUser, Applicati
     public DbSet<Document> Documents => Set<Document>();
     public DbSet<QualityInspection> QualityInspections => Set<QualityInspection>();
     public DbSet<NonConformance> NonConformances => Set<NonConformance>();
+    public DbSet<PurchaseRequisition> PurchaseRequisitions => Set<PurchaseRequisition>();
+    public DbSet<RequisitionLine> RequisitionLines => Set<RequisitionLine>();
+    public DbSet<RequestForQuotation> RequestForQuotations => Set<RequestForQuotation>();
+    public DbSet<SupplierQuotation> SupplierQuotations => Set<SupplierQuotation>();
+    public DbSet<GoodsReceiptNote> GoodsReceiptNotes => Set<GoodsReceiptNote>();
     public DbSet<AuditLog> AuditLogs => Set<AuditLog>();
     public DbSet<ProjectPlan> ProjectPlans => Set<ProjectPlan>();
     public DbSet<PurchaseOrderLine> PurchaseOrderLines => Set<PurchaseOrderLine>();
@@ -311,6 +316,53 @@ public class ProjectFlowDbContext : IdentityDbContext<ApplicationUser, Applicati
             e.HasKey(x => x.Id);
             e.Property(x => x.InspectionNumber).HasMaxLength(60).IsRequired();
             e.HasIndex(x => new { x.TenantId, x.InspectionNumber }).IsUnique();
+            e.HasQueryFilter(x => x.TenantId == _tenantId);
+        });
+
+        b.Entity<PurchaseRequisition>(e =>
+        {
+            e.ToTable("PurchaseRequisitions");
+            e.HasKey(x => x.Id);
+            e.Property(x => x.Number).HasMaxLength(40).IsRequired();
+            e.HasIndex(x => new { x.TenantId, x.Number }).IsUnique();
+            e.HasQueryFilter(x => x.TenantId == _tenantId);
+        });
+
+        b.Entity<RequisitionLine>(e =>
+        {
+            e.ToTable("RequisitionLines");
+            e.HasKey(x => x.Id);
+            e.Property(x => x.Quantity).HasPrecision(18, 3);
+            e.Property(x => x.EstimatedPrice).HasPrecision(18, 2);
+            e.HasIndex(x => new { x.RequisitionId, x.LineNumber });
+            e.HasQueryFilter(x => x.TenantId == _tenantId);
+        });
+
+        b.Entity<RequestForQuotation>(e =>
+        {
+            e.ToTable("RequestForQuotations");
+            e.HasKey(x => x.Id);
+            e.Property(x => x.Number).HasMaxLength(40).IsRequired();
+            e.Property(x => x.Title).HasMaxLength(200).IsRequired();
+            e.HasIndex(x => new { x.TenantId, x.Number }).IsUnique();
+            e.HasQueryFilter(x => x.TenantId == _tenantId);
+        });
+
+        b.Entity<SupplierQuotation>(e =>
+        {
+            e.ToTable("SupplierQuotations");
+            e.HasKey(x => x.Id);
+            e.Property(x => x.Amount).HasPrecision(18, 2);
+            e.HasIndex(x => x.RfqId);
+            e.HasQueryFilter(x => x.TenantId == _tenantId);
+        });
+
+        b.Entity<GoodsReceiptNote>(e =>
+        {
+            e.ToTable("GoodsReceiptNotes");
+            e.HasKey(x => x.Id);
+            e.Property(x => x.Number).HasMaxLength(40).IsRequired();
+            e.HasIndex(x => new { x.TenantId, x.Number }).IsUnique();
             e.HasQueryFilter(x => x.TenantId == _tenantId);
         });
 
