@@ -4,6 +4,7 @@ import { Alert, Box, Button, Chip, LinearProgress, Stack, TextField, Typography 
 import { DataGrid, type GridColDef } from '@mui/x-data-grid';
 import { useNavigate } from 'react-router-dom';
 import { api, errorMessage, type Paged, type Project } from '../api';
+import PageHeader from '../components/ui/PageHeader';
 
 const STATUS_COLOR: Record<string, 'default' | 'warning' | 'success' | 'error' | 'info'> = {
   Draft: 'default', PendingApproval: 'warning', Approved: 'info', InProgress: 'info',
@@ -44,20 +45,18 @@ export default function Projects() {
 
   return (
     <Box>
-      <Stack direction={{ xs: 'column', sm: 'row' }} justifyContent="space-between" alignItems={{ sm: 'center' }} spacing={2} mb={2}>
-        <Box>
-          <Typography variant="h4" fontWeight={800}>Projects</Typography>
-          <Typography color="text.secondary">Live projects generated from approved purchase orders</Typography>
-        </Box>
-        <Stack direction="row" spacing={1}>
+      <PageHeader
+        title="Projects"
+        subtitle="Live projects generated from approved purchase orders"
+        actions={<>
           <TextField size="small" placeholder="Search code or name" value={search} onChange={(e) => setSearch(e.target.value)} />
           <TextField size="small" select label="Status" value={status} onChange={(e) => setStatus(e.target.value)} sx={{ minWidth: 160 }}
             SelectProps={{ native: true }}>
             <option value="">All</option>
             {Object.keys(STATUS_COLOR).map((option) => <option key={option} value={option}>{option}</option>)}
           </TextField>
-        </Stack>
-      </Stack>
+        </>}
+      />
 
       {projects.isError && <Alert severity="error" sx={{ mb: 2 }}>{errorMessage(projects.error)}</Alert>}
 

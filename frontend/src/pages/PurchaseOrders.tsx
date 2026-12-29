@@ -8,6 +8,7 @@ import { DataGrid, type GridColDef } from '@mui/x-data-grid';
 import { useNavigate } from 'react-router-dom';
 import { api, errorMessage, type Customer, type Paged, type PurchaseOrder } from '../api';
 import { useAuth } from '../auth';
+import PageHeader from '../components/ui/PageHeader';
 
 type PoForm = {
   customerId: string; poNumber: string; projectName: string; buyerName: string; customerRepresentative: string;
@@ -129,16 +130,14 @@ export default function PurchaseOrders() {
 
   return (
     <Box>
-      <Stack direction={{ xs: 'column', sm: 'row' }} justifyContent="space-between" alignItems={{ sm: 'center' }} spacing={2} mb={2}>
-        <Box>
-          <Typography variant="h4" fontWeight={800}>Purchase Orders</Typography>
-          <Typography color="text.secondary">Customer POs, revisions and approvals</Typography>
-        </Box>
-        <Stack direction="row" spacing={1}>
+      <PageHeader
+        title="Purchase Orders"
+        subtitle="Customer POs, revisions and approvals"
+        actions={<>
           <TextField size="small" placeholder="Search PO or project" value={search} onChange={(e) => setSearch(e.target.value)} />
           {can('PurchaseOrders.Create') && <Button variant="contained" onClick={() => { setForm(EMPTY); setCreateOpen(true); }}>New PO</Button>}
-        </Stack>
-      </Stack>
+        </>}
+      />
 
       {orders.isError && <Alert severity="error" sx={{ mb: 2 }}>{errorMessage(orders.error)}</Alert>}
 

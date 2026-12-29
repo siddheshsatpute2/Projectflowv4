@@ -2,10 +2,33 @@
 
 The complete module list agreed for the ERP. Status: ✅ built · ⚠️ partial · ❌ to build.
 
-## Status snapshot — 29 Dec 2026 (~49% overall)
+## Status snapshot — 29 Dec 2026 (~57% overall)
 
 | # | Module | % |
 |---|---|---|
+| 1 | Secure access | 90 |
+| 2 | Super Admin & administration | 85 |
+| 3 | Employee & user management | 35 |
+| 4 | Customer management | 60 |
+| 5 | Vendor & supplier | 40 |
+| 6 | Purchase orders | 80 |
+| 7 | Project management | 80 |
+| 8 | Engineering & design | 55 |
+| 9 | Material management | 45 |
+| 10 | Production management | 60 |
+| 11 | Quality | 55 |
+| 12 | Document management | 55 |
+| 13 | Inventory & warehouse | 45 |
+| 14 | Procurement | 60 |
+| 15 | Planning & scheduling | 25 |
+| 16 | Finance & cost | 35 |
+| 17 | Reports & analytics | 60 |
+| 18 | Notifications | 50 |
+| 19 | System administration & deployment | 70 |
+
+Built since the last snapshot: Quality (inspections + NCRs), Procurement (requisitions, RFQs, quotations, GRN), Reports (4 reports + CSV export), System settings (numbering, currency, fiscal year, payment terms), owner-level Super Admin (entitlements, force sign-out, impersonation).
+
+---|---|---|
 | 1 | Secure access | 90 |
 | 2 | Super Admin & administration | 80 |
 | 3 | Employee & user management | 35 |

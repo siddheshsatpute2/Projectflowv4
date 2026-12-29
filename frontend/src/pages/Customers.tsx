@@ -7,6 +7,8 @@ import {
 import { DataGrid, type GridColDef } from '@mui/x-data-grid';
 import { api, errorMessage, type Customer, type Paged } from '../api';
 import { useAuth } from '../auth';
+import PageHeader from '../components/ui/PageHeader';
+import EmptyState from '../components/ui/EmptyState';
 
 type FormState = {
   id?: string; code: string; name: string; contactPerson: string; email: string; phone: string;
@@ -82,18 +84,16 @@ export default function Customers() {
 
   return (
     <Box>
-      <Stack direction={{ xs: 'column', sm: 'row' }} justifyContent="space-between" alignItems={{ sm: 'center' }} spacing={2} mb={2}>
-        <Box>
-          <Typography variant="h4" fontWeight={800}>Customers</Typography>
-          <Typography color="text.secondary">Customer master — backed by SQL Server</Typography>
-        </Box>
-        <Stack direction="row" spacing={1}>
+      <PageHeader
+        title="Customers"
+        subtitle="Customer master — backed by SQL Server"
+        actions={<>
           <TextField size="small" placeholder="Search code, name or email" value={search} onChange={(e) => setSearch(e.target.value)} />
           {can('Customers.Create') && (
             <Button variant="contained" onClick={() => { setForm(EMPTY); setDialogOpen(true); }}>Add customer</Button>
           )}
-        </Stack>
-      </Stack>
+        </>}
+      />
 
       {customers.isError && <Alert severity="error" sx={{ mb: 2 }}>{errorMessage(customers.error, 'Could not load customers.')}</Alert>}
 
@@ -102,6 +102,7 @@ export default function Customers() {
           rows={customers.data?.items ?? []}
           columns={columns}
           loading={customers.isLoading}
+          slots={{ noRowsOverlay: () => <EmptyState title="No customers yet" description="Add your first customer to start raising purchase orders." /> }}
           getRowId={(row) => row.id}
           pageSizeOptions={[10, 25, 50]}
           initialState={{ pagination: { paginationModel: { pageSize: 10 } } }}

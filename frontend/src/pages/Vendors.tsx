@@ -7,6 +7,8 @@ import {
 import { DataGrid, type GridColDef } from '@mui/x-data-grid';
 import { api, errorMessage, type Paged } from '../api';
 import { useAuth } from '../auth';
+import PageHeader from '../components/ui/PageHeader';
+import EmptyState from '../components/ui/EmptyState';
 
 type Vendor = {
   id: string; code: string; name: string; gstin?: string | null; pan?: string | null;
@@ -113,24 +115,23 @@ export default function Vendors() {
 
   return (
     <Box>
-      <Stack direction={{ xs: 'column', sm: 'row' }} justifyContent="space-between" spacing={2} mb={2}>
-        <Box>
-          <Typography variant="h5" fontWeight={700}>Vendors</Typography>
-          <Typography color="text.secondary">Suppliers, approval status and commercial terms</Typography>
-        </Box>
-        <Stack direction="row" spacing={1}>
+      <PageHeader
+        title="Vendors"
+        subtitle="Suppliers, approval status and commercial terms"
+        actions={<>
           <TextField size="small" placeholder="Search vendors" value={search} onChange={(e) => setSearch(e.target.value)} />
           {can('Vendors.Create') && (
             <Button variant="contained" onClick={() => { setForm(EMPTY); setOpen(true); }}>New vendor</Button>
           )}
-        </Stack>
-      </Stack>
+        </>}
+      />
 
       {vendors.isError && <Alert severity="error" sx={{ mb: 2 }}>{errorMessage(vendors.error)}</Alert>}
       {error && <Alert severity="error" sx={{ mb: 2 }} onClose={() => setError('')}>{error}</Alert>}
 
       <Box sx={{ height: 520, backgroundColor: 'background.paper', borderRadius: 2 }}>
-        <DataGrid rows={vendors.data?.items ?? []} columns={columns} loading={vendors.isLoading} getRowId={(r) => r.id}
+        <DataGrid rows={vendors.data?.items ?? []} columns={columns} loading={vendors.isLoading}
+          slots={{ noRowsOverlay: () => <EmptyState title="No vendors yet" description="Add a supplier to raise RFQs and compare quotations." /> }} getRowId={(r) => r.id}
           pageSizeOptions={[10, 25, 50]} initialState={{ pagination: { paginationModel: { pageSize: 10 } } }}
           disableRowSelectionOnClick />
       </Box>
