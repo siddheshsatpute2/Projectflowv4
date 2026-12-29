@@ -132,7 +132,7 @@ UI/UX: theme system (5 presets, light/dark/system, density, per user), collapsib
 
 ## 16. Finance & cost — ⚠️ invoices + payments built; project budget, cost heads, profitability, supplier payments to build
 
-## 17. Reports & analytics — ⚠️ dashboard KPIs + charts; report screens, filters, Excel/PDF export to build
+## 17. Reports & analytics — ⚠️ dashboard KPIs + charts, and report screens (projects, purchase orders, billing, quality) with date filters, summaries and CSV export built; PDF export to build
 
 ## 18. Notifications — ⚠️ in-app notifications built; email, preferences, escalations to build
 

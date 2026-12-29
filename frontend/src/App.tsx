@@ -11,6 +11,7 @@ import Vendors from './pages/Vendors';
 import Production from './pages/Production';
 import Quality from './pages/Quality';
 import Procurement from './pages/Procurement';
+import Reports from './pages/Reports';
 import PurchaseOrders from './pages/PurchaseOrders';
 import Projects from './pages/Projects';
 import ProjectDetail from './pages/ProjectDetail';
@@ -53,6 +54,7 @@ const NAV: NavItem[] = [
 
   { to: '/approvals', label: 'Approvals', permission: 'Approvals.View', icon: '✓', group: 'Workflow Management' },
   { to: '/notifications', label: 'Notifications', permission: '', icon: '!', group: 'Workflow Management' },
+  { to: '/reports', label: 'Reports & Analytics', permission: 'Reports.View', icon: '📊', group: 'Workflow Management' },
 
   { to: '/profile', label: 'My Profile', permission: '', icon: '☺', group: 'System Administration' },
   { to: '/super-admins', label: 'Admin Management', permission: '', icon: '★', group: 'System Administration', superAdminOnly: true },
@@ -394,6 +396,7 @@ export default function App() {
               <Route path="/production" element={<Production />} />
               <Route path="/quality" element={<Quality />} />
               <Route path="/procurement" element={<Procurement />} />
+              <Route path="/reports" element={<Reports />} />
               <Route path="/purchase-orders" element={<PurchaseOrders />} />
               <Route path="/projects" element={<Projects />} />
               <Route path="/projects/:id" element={<ProjectDetail />} />
