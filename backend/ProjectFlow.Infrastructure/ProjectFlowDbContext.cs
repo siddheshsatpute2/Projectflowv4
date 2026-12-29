@@ -43,6 +43,7 @@ public class ProjectFlowDbContext : IdentityDbContext<ApplicationUser, Applicati
     public DbSet<ApprovalRequest> ApprovalRequests => Set<ApprovalRequest>();
     public DbSet<Document> Documents => Set<Document>();
     public DbSet<QualityInspection> QualityInspections => Set<QualityInspection>();
+    public DbSet<NonConformance> NonConformances => Set<NonConformance>();
     public DbSet<AuditLog> AuditLogs => Set<AuditLog>();
     public DbSet<ProjectPlan> ProjectPlans => Set<ProjectPlan>();
     public DbSet<PurchaseOrderLine> PurchaseOrderLines => Set<PurchaseOrderLine>();
@@ -310,6 +311,16 @@ public class ProjectFlowDbContext : IdentityDbContext<ApplicationUser, Applicati
             e.HasKey(x => x.Id);
             e.Property(x => x.InspectionNumber).HasMaxLength(60).IsRequired();
             e.HasIndex(x => new { x.TenantId, x.InspectionNumber }).IsUnique();
+            e.HasQueryFilter(x => x.TenantId == _tenantId);
+        });
+
+        b.Entity<NonConformance>(e =>
+        {
+            e.ToTable("NonConformances");
+            e.HasKey(x => x.Id);
+            e.Property(x => x.NcrNumber).HasMaxLength(60).IsRequired();
+            e.Property(x => x.Description).HasMaxLength(1000).IsRequired();
+            e.HasIndex(x => new { x.TenantId, x.NcrNumber }).IsUnique();
             e.HasQueryFilter(x => x.TenantId == _tenantId);
         });
 

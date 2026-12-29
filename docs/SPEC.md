@@ -120,7 +120,7 @@ UI/UX: theme system (5 presets, light/dark/system, density, per user), collapsib
 
 ## 10. Production management — ⚠️ stages + per-project stage tracking + weighted progress; work orders (start/pause/resume/complete) and operations (machine, planned/completed/rejected qty, downtime, status) built; daily reports, machine registry to build
 
-## 11. Quality management — ❌ (table `QualityInspections` only: incoming, in-process, final, NCR, CAPA, certificates)
+## 11. Quality management — ⚠️ inspections (incoming / in-process / final, parameter, spec, actual measurement, pass/fail) and NCRs (severity, corrective action, close) built; certificates, CAPA workflow to build
 
 ## 12. Document management — ⚠️ upload/download/version built; categories, preview, archive to build
 

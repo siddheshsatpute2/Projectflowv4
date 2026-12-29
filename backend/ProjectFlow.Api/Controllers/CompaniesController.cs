@@ -2,6 +2,7 @@ using Microsoft.AspNetCore.Identity;
 using Microsoft.AspNetCore.Mvc;
 using Microsoft.EntityFrameworkCore;
 using ProjectFlow.Api.Infrastructure;
+using ProjectFlow.Api.Services;
 using ProjectFlow.Api.Security;
 using ProjectFlow.Infrastructure;
 using ProjectFlow.Infrastructure.Models;
@@ -16,10 +17,12 @@ public class CompaniesController(
     ProjectFlowDbContext db,
     UserManager<ApplicationUser> userManager,
     IAuditWriter audit,
-    ITenantContext tenant) : ControllerBase
+    ITenantContext tenant,
+    TokenService tokenService) : ControllerBase
 {
     public record CompanyInput(string Name, string Code, string? ContactEmail, string? ContactPhone,
-        string? Country, string? Gstin, string? SubscriptionPlan, string? AdminEmail, string? AdminPassword, string? AdminFullName);
+        string? Country, string? Gstin, string? SubscriptionPlan, string? AdminEmail, string? AdminPassword, string? AdminFullName,
+        int? SeatLimit = null, DateTime? SubscriptionExpiresAtUtc = null, string? EnabledModules = null);
 
     public record SuspendInput(string? Reason);
     public record CompanyAdminInput(string Email, string Password, string? FullName);
@@ -45,12 +48,20 @@ public class CompaniesController(
             .Select(g => new { TenantId = g.Key, Count = g.Count() })
             .ToListAsync(ct);
 
+        var adminRoleId = await db.Roles.Where(r => r.Name == "CompanyAdmin").Select(r => r.Id).FirstOrDefaultAsync(ct);
+        var admins = await (from ur in db.UserRoles
+                            join u in db.Users on ur.UserId equals u.Id
+                            where ur.RoleId == adminRoleId && u.TenantId != null && !u.IsDeleted
+                            select new { TenantId = u.TenantId!.Value, u.Id }).ToListAsync(ct);
+
         return Ok(companies.Select(c => new
         {
             c.Id, c.Name, c.Code, c.ContactEmail, c.ContactPhone, c.Country, c.Gstin, c.SubscriptionPlan,
             c.IsActive, c.IsSuspended, c.SuspendedAtUtc, c.SuspensionReason, c.CreatedAtUtc,
+            c.SeatLimit, c.SubscriptionExpiresAtUtc, c.EnabledModules,
             userCount = userCounts.FirstOrDefault(x => x.TenantId == c.Id)?.Count ?? 0,
-            projectCount = projectCounts.FirstOrDefault(x => x.TenantId == c.Id)?.Count ?? 0
+            projectCount = projectCounts.FirstOrDefault(x => x.TenantId == c.Id)?.Count ?? 0,
+            adminUserId = admins.FirstOrDefault(a => a.TenantId == c.Id)?.Id
         }));
     }
 
@@ -85,6 +96,9 @@ public class CompaniesController(
             Country = input.Country,
             Gstin = input.Gstin,
             SubscriptionPlan = string.IsNullOrWhiteSpace(input.SubscriptionPlan) ? "Standard" : input.SubscriptionPlan,
+            SeatLimit = input.SeatLimit,
+            SubscriptionExpiresAtUtc = input.SubscriptionExpiresAtUtc,
+            EnabledModules = input.EnabledModules,
             IsActive = true,
             CreatedAtUtc = DateTime.UtcNow
         };
@@ -139,6 +153,9 @@ public class CompaniesController(
         company.Country = input.Country;
         company.Gstin = input.Gstin;
         if (!string.IsNullOrWhiteSpace(input.SubscriptionPlan)) company.SubscriptionPlan = input.SubscriptionPlan!;
+        company.SeatLimit = input.SeatLimit;
+        company.SubscriptionExpiresAtUtc = input.SubscriptionExpiresAtUtc;
+        company.EnabledModules = input.EnabledModules;
 
         await audit.WriteAsync("UPDATE", "Company", id.ToString(), old, new { company.Name, company.ContactEmail, company.ContactPhone, company.Country, company.Gstin, company.SubscriptionPlan }, ct);
         await db.SaveChangesAsync(ct);
@@ -211,5 +228,59 @@ public class CompaniesController(
         await db.SaveChangesAsync(ct);
 
         return Ok(new { user.Id, user.Email, user.FullName, role = "CompanyAdmin" });
+    }
+
+    /// <summary>Kills every active session of the company (revokes all refresh tokens).</summary>
+    [HttpPost("{id:guid}/force-logout")]
+    public async Task<IActionResult> ForceLogout(Guid id, CancellationToken ct)
+    {
+        var tokens = await db.RefreshTokens.IgnoreQueryFilters()
+            .Where(t => t.TenantId == id && t.RevokedAtUtc == null).ToListAsync(ct);
+        foreach (var token in tokens)
+        {
+            token.RevokedAtUtc = DateTime.UtcNow;
+            token.RevokedReason = "Force sign-out by platform administrator";
+        }
+        await db.SaveChangesAsync(ct);
+        await audit.WriteAsync("UPDATE", "Company", id.ToString(), null, new { forceLogout = true, revokedSessions = tokens.Count }, ct);
+        return Ok(new { revoked = tokens.Count });
+    }
+
+    /// <summary>Super Admin signs in as the company's Company Admin for support — recorded in the audit log.</summary>
+    [HttpPost("{id:guid}/impersonate")]
+    public async Task<IActionResult> Impersonate(Guid id, CancellationToken ct)
+    {
+        var adminRoleId = await db.Roles.Where(r => r.Name == "CompanyAdmin").Select(r => r.Id).FirstOrDefaultAsync(ct);
+        var userId = await (from ur in db.UserRoles
+                            join u in db.Users on ur.UserId equals u.Id
+                            where ur.RoleId == adminRoleId && u.TenantId == id && u.IsActive && !u.IsDeleted
+                            select (Guid?)u.Id).FirstOrDefaultAsync(ct);
+        if (userId is null) return NotFound(new { message = "This company has no active Company Admin." });
+
+        var user = await userManager.FindByIdAsync(userId.Value.ToString());
+        if (user is null) return NotFound();
+
+        var roles = await userManager.GetRolesAsync(user);
+        var accessToken = tokenService.CreateAccessToken(user, roles);
+        var refresh = TokenService.NewRefreshToken();
+        db.RefreshTokens.Add(new RefreshToken
+        {
+            Id = Guid.NewGuid(), UserId = user.Id, TenantId = user.TenantId,
+            TokenHash = TokenService.Hash(refresh),
+            CreatedAtUtc = DateTime.UtcNow, ExpiresAtUtc = DateTime.UtcNow.AddHours(8),
+            IpAddress = HttpContext.Connection.RemoteIpAddress?.ToString(),
+            UserAgent = Request.Headers.UserAgent.ToString()
+        });
+        await db.SaveChangesAsync(ct);
+        await audit.WriteAsync("IMPERSONATE", "User", user.Id.ToString(), null,
+            new { companyId = id, targetEmail = user.Email, by = tenant.UserId }, ct);
+
+        return Ok(new
+        {
+            accessToken,
+            expiresAtUtc = DateTime.UtcNow.AddMinutes(tokenService.AccessTokenMinutes),
+            refreshToken = refresh,
+            user = new { user.Id, user.Email, user.FullName, user.TenantId }
+        });
     }
 }

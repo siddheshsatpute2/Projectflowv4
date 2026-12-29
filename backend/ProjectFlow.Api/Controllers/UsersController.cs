@@ -68,6 +68,15 @@ public class UsersController(
         if (role == "DepartmentAdmin" && input.DepartmentId is null)
             return BadRequest(new { message = "A Department Admin must be assigned to a department." });
 
+        // Seat limit of the company's plan
+        var company = await db.Companies.AsNoTracking().FirstOrDefaultAsync(c => c.Id == tenant.TenantId, ct);
+        if (company?.SeatLimit is int seatLimit)
+        {
+            var used = await db.Users.CountAsync(u => u.TenantId == tenant.TenantId && !u.IsDeleted, ct);
+            if (used >= seatLimit)
+                return BadRequest(new { message = $"Seat limit reached ({seatLimit} users). Contact the platform administrator." });
+        }
+
         var user = new ApplicationUser
         {
             Id = Guid.NewGuid(),

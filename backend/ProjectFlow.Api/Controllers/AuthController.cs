@@ -57,6 +57,12 @@ public class AuthController(
         if (user.TenantId is not null)
         {
             var company = await db.Companies.AsNoTracking().FirstOrDefaultAsync(c => c.Id == user.TenantId, ct);
+            if (company is not null && company.SubscriptionExpiresAtUtc is not null && company.SubscriptionExpiresAtUtc < DateTime.UtcNow)
+            {
+                await RecordLoginAsync(user, email, false, "Subscription expired", ip, userAgent, ct);
+                return StatusCode(StatusCodes.Status403Forbidden, new { message = "Your company subscription has expired. Contact the platform administrator." });
+            }
+
             if (company is null || !company.IsActive || company.IsSuspended)
             {
                 await RecordLoginAsync(user, email, false, "Company suspended or inactive", ip, userAgent, ct);

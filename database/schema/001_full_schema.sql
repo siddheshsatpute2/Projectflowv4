@@ -158,6 +158,9 @@ BEGIN
         Country           nvarchar(max) NULL,
         Gstin             nvarchar(max) NULL,
         SubscriptionPlan  nvarchar(max) NOT NULL,
+        SeatLimit         int NULL,
+        SubscriptionExpiresAtUtc datetime2 NULL,
+        EnabledModules    nvarchar(max) NULL,
         IsActive          bit NOT NULL,
         IsSuspended       bit NOT NULL,
         CreatedAtUtc      datetime2 NOT NULL,
@@ -819,10 +822,39 @@ BEGIN
         Result           nvarchar(max) NOT NULL,
         Remarks          nvarchar(max) NULL,
         InspectedBy      uniqueidentifier NOT NULL,
-        CreatedAtUtc     datetime2 NOT NULL
+        CreatedAtUtc     datetime2 NOT NULL,
+        InspectionStage  nvarchar(max) NOT NULL CONSTRAINT DF_QualityInspections_Stage DEFAULT 'InProcess',
+        WorkOrderId      uniqueidentifier NULL,
+        InspectorId      uniqueidentifier NULL,
+        Parameters       nvarchar(max) NULL,
+        RequiredSpec     nvarchar(max) NULL,
+        ActualMeasurement nvarchar(max) NULL
     );
     CREATE UNIQUE INDEX IX_QualityInspections_TenantId_InspectionNumber
         ON dbo.QualityInspections (TenantId, InspectionNumber);
+END
+GO
+
+IF OBJECT_ID('dbo.NonConformances', 'U') IS NULL
+BEGIN
+    CREATE TABLE dbo.NonConformances (
+        Id                 uniqueidentifier NOT NULL CONSTRAINT PK_NonConformances PRIMARY KEY,
+        TenantId           uniqueidentifier NOT NULL,
+        ProjectId          uniqueidentifier NOT NULL,
+        InspectionId       uniqueidentifier NULL,
+        NcrNumber          nvarchar(60) NOT NULL,
+        Description        nvarchar(1000) NOT NULL,
+        Severity           nvarchar(max) NOT NULL,
+        Status             nvarchar(max) NOT NULL,
+        CorrectiveAction   nvarchar(max) NULL,
+        PreventiveAction   nvarchar(max) NULL,
+        AssignedToUserId   uniqueidentifier NULL,
+        RaisedBy           uniqueidentifier NOT NULL,
+        RaisedAtUtc        datetime2 NOT NULL,
+        ClosedBy           uniqueidentifier NULL,
+        ClosedAtUtc        datetime2 NULL
+    );
+    CREATE UNIQUE INDEX IX_NonConformances_TenantId_NcrNumber ON dbo.NonConformances (TenantId, NcrNumber);
 END
 GO
 

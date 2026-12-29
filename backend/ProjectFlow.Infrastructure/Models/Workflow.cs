@@ -60,4 +60,34 @@ public class QualityInspection
     public string? Remarks { get; set; }
     public Guid InspectedBy { get; set; }
     public DateTime CreatedAtUtc { get; set; }
+
+    /// <summary>Incoming | InProcess | Final</summary>
+    public string InspectionStage { get; set; } = "InProcess";
+    public Guid? WorkOrderId { get; set; }
+    public Guid? InspectorId { get; set; }
+    public string? Parameters { get; set; }
+    public string? RequiredSpec { get; set; }
+    public string? ActualMeasurement { get; set; }
+}
+
+/// <summary>Non-conformance report (NCR): a failed inspection with its corrective / preventive action.</summary>
+public class NonConformance
+{
+    public Guid Id { get; set; }
+    public Guid TenantId { get; set; }
+    public Guid ProjectId { get; set; }
+    public Guid? InspectionId { get; set; }
+    public string NcrNumber { get; set; } = "";
+    public string Description { get; set; } = "";
+    /// <summary>Minor | Major | Critical</summary>
+    public string Severity { get; set; } = "Major";
+    /// <summary>Open | CorrectiveAction | Closed</summary>
+    public string Status { get; set; } = "Open";
+    public string? CorrectiveAction { get; set; }
+    public string? PreventiveAction { get; set; }
+    public Guid? AssignedToUserId { get; set; }
+    public Guid RaisedBy { get; set; }
+    public DateTime RaisedAtUtc { get; set; }
+    public Guid? ClosedBy { get; set; }
+    public DateTime? ClosedAtUtc { get; set; }
 }

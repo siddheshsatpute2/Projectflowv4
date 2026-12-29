@@ -146,6 +146,8 @@ export type Company = {
   id: string; name: string; code: string; contactEmail?: string | null; contactPhone?: string | null;
   country?: string | null; gstin?: string | null; subscriptionPlan: string; isActive: boolean;
   isSuspended: boolean; createdAtUtc: string; userCount: number; projectCount: number;
+  seatLimit?: number | null; subscriptionExpiresAtUtc?: string | null; enabledModules?: string | null;
+  adminUserId?: string | null;
 };
 
 export type AuditLog = {

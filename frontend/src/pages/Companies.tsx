@@ -2,14 +2,15 @@ import { useState } from 'react';
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import { Alert, Box, Button, Chip, Dialog, DialogActions, DialogContent, DialogTitle, Stack, TextField, Typography } from '@mui/material';
 import { DataGrid, type GridColDef } from '@mui/x-data-grid';
-import { api, errorMessage, type Company } from '../api';
+import { api, errorMessage, setTokens, type Company } from '../api';
 
 export default function Companies() {
   const queryClient = useQueryClient();
   const [createOpen, setCreateOpen] = useState(false);
   const [form, setForm] = useState({
     name: '', code: '', contactEmail: '', contactPhone: '', country: 'India', gstin: '',
-    subscriptionPlan: 'Standard', adminEmail: '', adminPassword: '', adminFullName: ''
+    subscriptionPlan: 'Standard', adminEmail: '', adminPassword: '', adminFullName: '',
+    seatLimit: '', subscriptionExpiresAtUtc: ''
   });
 
   const companies = useQuery({ queryKey: ['companies'], queryFn: async () => (await api.get<Company[]>('/api/companies')).data });
@@ -17,8 +18,24 @@ export default function Companies() {
   const invalidate = () => void queryClient.invalidateQueries({ queryKey: ['companies'] });
 
   const create = useMutation({
-    mutationFn: async () => api.post('/api/companies', form),
+    mutationFn: async () => api.post('/api/companies', {
+      ...form,
+      seatLimit: form.seatLimit ? Number(form.seatLimit) : null,
+      subscriptionExpiresAtUtc: form.subscriptionExpiresAtUtc || null
+    }),
     onSuccess: () => { setCreateOpen(false); invalidate(); }
+  });
+
+  // Super Admin signs in as the company's Company Admin (audit logged on the server).
+  async function impersonate(companyId: string) {
+    const { data } = await api.post(`/api/companies/${companyId}/impersonate`);
+    setTokens(data.accessToken, data.refreshToken, false);
+    window.location.href = import.meta.env.BASE_URL;
+  }
+
+  const forceLogout = useMutation({
+    mutationFn: async (id: string) => api.post(`/api/companies/${id}/force-logout`),
+    onSuccess: invalidate
   });
 
   const action = useMutation({
@@ -30,7 +47,10 @@ export default function Companies() {
     { field: 'name', headerName: 'Company', flex: 1, minWidth: 180 },
     { field: 'code', headerName: 'Code', width: 110 },
     { field: 'subscriptionPlan', headerName: 'Plan', width: 120 },
-    { field: 'userCount', headerName: 'Users', width: 90 },
+    {
+      field: 'userCount', headerName: 'Users', width: 110,
+      renderCell: (p) => p.row.seatLimit ? `${p.row.userCount} / ${p.row.seatLimit}` : String(p.row.userCount)
+    },
     { field: 'projectCount', headerName: 'Projects', width: 100 },
     {
       field: 'state', headerName: 'State', width: 130, sortable: false,
@@ -48,6 +68,8 @@ export default function Companies() {
           {p.row.isActive
             ? <Button size="small" color="error" onClick={() => action.mutate({ id: p.row.id, verb: 'deactivate' })}>Deactivate</Button>
             : <Button size="small" onClick={() => action.mutate({ id: p.row.id, verb: 'activate' })}>Enable</Button>}
+          <Button size="small" onClick={() => void impersonate(p.row.id)}>Sign in as</Button>
+          <Button size="small" color="warning" onClick={() => forceLogout.mutate(p.row.id)}>Sign out all</Button>
         </Stack>
       )
     }
@@ -76,6 +98,10 @@ export default function Companies() {
           <Stack spacing={2} mt={1}>
             <TextField label="Company name" value={form.name} onChange={(e) => setForm({ ...form, name: e.target.value })} required />
             <TextField label="Company code" value={form.code} onChange={(e) => setForm({ ...form, code: e.target.value })} required />
+            <Stack direction="row" spacing={2}>
+              <TextField label="Seat limit (blank = unlimited)" type="number" value={form.seatLimit} onChange={(e) => setForm({ ...form, seatLimit: e.target.value })} fullWidth />
+              <TextField label="Subscription expires" type="date" InputLabelProps={{ shrink: true }} value={form.subscriptionExpiresAtUtc} onChange={(e) => setForm({ ...form, subscriptionExpiresAtUtc: e.target.value })} fullWidth />
+            </Stack>
             <Stack direction="row" spacing={2}>
               <TextField label="Contact email" value={form.contactEmail} onChange={(e) => setForm({ ...form, contactEmail: e.target.value })} fullWidth />
               <TextField label="Contact phone" value={form.contactPhone} onChange={(e) => setForm({ ...form, contactPhone: e.target.value })} fullWidth />

@@ -13,6 +13,15 @@ public class Company
     public string? Country { get; set; }
     public string? Gstin { get; set; }
     public string SubscriptionPlan { get; set; } = "Standard";
+
+    /// <summary>Maximum number of users allowed in this company (null = unlimited).</summary>
+    public int? SeatLimit { get; set; }
+
+    /// <summary>When set, the company can no longer sign in after this moment.</summary>
+    public DateTime? SubscriptionExpiresAtUtc { get; set; }
+
+    /// <summary>Comma-separated module names the plan covers (null = all modules).</summary>
+    public string? EnabledModules { get; set; }
     public bool IsActive { get; set; } = true;
     public bool IsSuspended { get; set; }
     public DateTime CreatedAtUtc { get; set; }
